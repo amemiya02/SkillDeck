@@ -1,0 +1,30 @@
+# Binaries
+/bin/
+/dist/
+/sd
+/sd.exe
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+coverage.out
+
+# Frontend
+frontend/node_modules/
+frontend/dist/*
+!frontend/dist/.gitkeep
+frontend/.vite/
+*.tsbuildinfo
+
+# Wails build artifacts
+build/bin/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo

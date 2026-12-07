@@ -1,0 +1,330 @@
+@import "tailwindcss";
+
+:root {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+
+  --bg-canvas: #f6f7f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #eff1f5;
+  --bg-elevated: #ffffff;
+  --bg-hover: #eceff4;
+  --bg-selected: #e8eefc;
+
+  --border-subtle: #e4e7ec;
+  --border-strong: #cfd5df;
+
+  --text-primary: #111318;
+  --text-secondary: #434b59;
+  --text-muted: #5d6675;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-border: rgba(37, 99, 235, 0.28);
+
+  --status-ok: #15803d;
+  --status-ok-bg: rgba(21, 128, 61, 0.1);
+  --status-warn: #b45309;
+  --status-warn-bg: rgba(180, 83, 9, 0.11);
+  --status-err: #b91c1c;
+  --status-err-bg: rgba(185, 28, 28, 0.1);
+
+  --shadow-overlay: 0 20px 50px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
+
+  /* Syntax tokens (light) */
+  --code-bg: #f8f9fb;
+  --tok-comment: #6b7280;
+  --tok-keyword: #1d4ed8;
+  --tok-string: #15803d;
+  --tok-number: #b45309;
+  --tok-function: #6d28d9;
+  --tok-operator: #4b5563;
+  --tok-punct: #64748b;
+  --tok-prop: #0f766e;
+
+  color-scheme: light;
+}
+
+:root.dark {
+  --bg-canvas: #0d0f13;
+  --bg-surface: #13161c;
+  --bg-subtle: #1a1e26;
+  --bg-elevated: #171a22;
+  --bg-hover: #1f242e;
+  --bg-selected: rgba(91, 141, 239, 0.15);
+
+  --border-subtle: #232833;
+  --border-strong: #323949;
+
+  --text-primary: #f1f3f7;
+  --text-secondary: #b7c0ce;
+  --text-muted: #8b95a6;
+
+  --accent: #5b8def;
+  --accent-hover: #74a0f5;
+  --accent-soft: rgba(91, 141, 239, 0.14);
+  --accent-border: rgba(91, 141, 239, 0.34);
+
+  --status-ok: #34d399;
+  --status-ok-bg: rgba(52, 211, 153, 0.13);
+  --status-warn: #fbbf24;
+  --status-warn-bg: rgba(251, 191, 36, 0.13);
+  --status-err: #f87171;
+  --status-err-bg: rgba(248, 113, 113, 0.14);
+
+  --shadow-overlay: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* Syntax tokens (dark) */
+  --code-bg: #0f1218;
+  --tok-comment: #7c8698;
+  --tok-keyword: #7aa2f7;
+  --tok-string: #73daca;
+  --tok-number: #ff9e64;
+  --tok-function: #bb9af7;
+  --tok-operator: #89ddff;
+  --tok-punct: #9aa5ce;
+  --tok-prop: #7dcfff;
+
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border-subtle);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native macOS frameless window drag bar support in Wails v3 */
+.wails-drag {
+  --wails-draggable: drag;
+  user-select: none;
+}
+
+.wails-nodrag {
+  --wails-draggable: no-drag;
+}
+
+/* Subtle custom scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* Focus rings */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* Markdown documentation prose inside Overview tab */
+.skill-prose {
+  max-width: 65ch;
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.skill-prose h1 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin: 0 0 12px 0;
+  color: var(--text-primary);
+}
+
+.skill-prose h2 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  margin: 22px 0 8px 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.skill-prose h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 16px 0 6px 0;
+  color: var(--text-primary);
+}
+
+.skill-prose p {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.skill-prose ul,
+.skill-prose ol {
+  margin: 0 0 12px 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.skill-prose ul {
+  list-style-type: disc;
+}
+
+.skill-prose ol {
+  list-style-type: decimal;
+}
+
+.skill-prose li {
+  margin-bottom: 4px;
+}
+
+.skill-prose strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.skill-prose a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.skill-prose blockquote {
+  margin: 12px 0;
+  padding: 6px 12px;
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.skill-prose code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.skill-prose pre {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 6px;
+  background: var(--code-bg);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.skill-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 13px;
+}
+
+.skill-prose th,
+.skill-prose td {
+  border: 1px solid var(--border-subtle);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.skill-prose th {
+  background: var(--bg-subtle);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* PrismJS token coloring using theme variables */
+.token.comment,
+.token.prolog,
+.token.doctype,
+.token.cdata {
+  color: var(--tok-comment);
+}
+.token.punctuation {
+  color: var(--tok-punct);
+}
+.token.property,
+.token.tag,
+.token.boolean,
+.token.constant,
+.token.symbol,
+.token.attr-name {
+  color: var(--tok-prop);
+}
+.token.number {
+  color: var(--tok-number);
+}
+.token.selector,
+.token.string,
+.token.char,
+.token.builtin,
+.token.inserted,
+.token.attr-value {
+  color: var(--tok-string);
+}
+.token.operator,
+.token.entity,
+.token.url {
+  color: var(--tok-operator);
+}
+.token.atrule,
+.token.keyword {
+  color: var(--tok-keyword);
+}
+.token.function,
+.token.class-name {
+  color: var(--tok-function);
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
