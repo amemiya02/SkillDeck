@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Sparkles, X } from 'lucide-react'
 import { api } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import type { AgentView } from '@/lib/types'
 
 interface ScaffoldDialogProps {
@@ -12,6 +13,7 @@ interface ScaffoldDialogProps {
 }
 
 export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: ScaffoldDialogProps) {
+  const { t } = useT()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [tagsRaw, setTagsRaw] = useState('')
@@ -78,14 +80,14 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                 className="text-[16px] font-semibold tracking-[-0.02em]"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Create new skill
+                {t('scaf.title')}
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                Scaffolds a validated SKILL.md inside your canonical store.
+                {t('scaf.desc')}
               </Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="Close"
+              aria-label={t('common.close')}
               className="rounded p-1 transition-colors duration-150"
               style={{ color: 'var(--text-muted)' }}
             >
@@ -101,7 +103,7 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                   className="mb-1 block text-[13px] font-medium"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Skill name
+                  {t('scaf.name')}
                 </label>
                 <input
                   id="scaffold-name"
@@ -125,14 +127,14 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                   className="mb-1 block text-[13px] font-medium"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Description
+                  {t('scaf.description')}
                 </label>
                 <textarea
                   id="scaffold-desc"
                   rows={2}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Analyze SQL queries and execution plans for missing indexes and sequential scans."
+                  placeholder={t('scaf.descPlaceholder')}
                   className="w-full rounded-md border px-3 py-1.5 text-[13px]"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
@@ -148,7 +150,7 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                   className="mb-1 block text-[13px] font-medium"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Tags (comma separated)
+                  {t('scaf.tags')}
                 </label>
                 <input
                   id="scaffold-tags"
@@ -170,7 +172,7 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                   className="mb-1.5 text-[13px] font-medium"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  Enable immediately on agents
+                  {t('scaf.enable')}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {agents.map((agent) => {
@@ -229,16 +231,16 @@ export function ScaffoldDialog({ open, agents, onOpenChange, onCreated }: Scaffo
                   color: 'var(--text-secondary)',
                 }}
               >
-                Cancel
+                {t('common.cancel')}
               </Dialog.Close>
               <button
                 type="submit"
                 disabled={submitting || !name.trim()}
-                className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-[var(--on-accent)] transition-colors duration-150 disabled:opacity-50"
                 style={{ backgroundColor: 'var(--accent)' }}
               >
                 <Sparkles className="h-3.5 w-3.5" />
-                <span>{submitting ? 'Creating...' : 'Create skill'}</span>
+                <span>{submitting ? t('scaf.creating') : t('scaf.create')}</span>
               </button>
             </div>
           </form>

@@ -116,6 +116,8 @@ export interface DiscoveredSkill {
   link_target?: string
   has_conflict: boolean
   conflict_with_skill?: string
+  /** Byte-identical to the managed skill it collides with; safe to replace with a link. */
+  duplicate: boolean
   issues: ValidationIssue[]
 }
 
@@ -208,9 +210,26 @@ export interface AddResult {
   installed: SkillView[]
 }
 
+export interface MergeResult {
+  skill: SkillView
+  path: string
+  backup_path: string
+}
+
 export interface AdoptAllResult {
   adopted: SkillView[]
+  merged: MergeResult[]
   skipped: Array<{ path: string; reason: string }>
+}
+
+export interface UpdateInfo {
+  current: string
+  latest: string
+  available: boolean
+  notes?: string
+  url?: string
+  published_at?: string
+  can_install: boolean
 }
 
 export interface InstallMetaResult {

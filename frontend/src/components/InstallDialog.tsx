@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
 import { Check, Download, FolderOpen, GitBranch, Loader2, X } from 'lucide-react'
 import { api, isWailsDesktop } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import type { AddPreviewDTO, AgentView } from '@/lib/types'
 
 interface InstallDialogProps {
@@ -21,6 +22,7 @@ export function InstallDialog({
   onInstalled,
   onError,
 }: InstallDialogProps) {
+  const { t } = useT()
   const [source, setSource] = useState(initialSource)
   const [preview, setPreview] = useState<AddPreviewDTO | null>(null)
   const [selectedSkillIds, setSelectedSkillIds] = useState<string[]>([])
@@ -62,7 +64,7 @@ export function InstallDialog({
   }
 
   const handleBrowseFolder = async () => {
-    const picked = await api.pickDirectory('Select local skill directory')
+    const picked = await api.pickDirectory(t('inst.pick'))
     if (picked) {
       setSource(picked)
       void runPreview(picked)
@@ -124,14 +126,14 @@ export function InstallDialog({
                 className="text-[16px] font-semibold tracking-[-0.02em]"
                 style={{ color: 'var(--text-primary)' }}
               >
-                Install skills
+                {t('inst.title')}
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                Paste a GitHub repo or subdirectory URL, `owner/repo`, or drop a local folder.
+                {t('inst.desc')}
               </Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="Close"
+              aria-label={t('common.close')}
               className="rounded p-1 transition-colors duration-150"
               style={{ color: 'var(--text-muted)' }}
             >
@@ -152,7 +154,7 @@ export function InstallDialog({
                 type="text"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
-                placeholder="https://github.com/owner/repo/tree/main/skills or /local/path"
+                placeholder={t('inst.placeholder')}
                 className="font-mono-code flex-1 rounded-md border px-3 py-1.5 text-[13px]"
                 style={{
                   backgroundColor: 'var(--bg-subtle)',
@@ -164,7 +166,7 @@ export function InstallDialog({
                 <button
                   type="button"
                   onClick={handleBrowseFolder}
-                  title="Choose local folder"
+                  title={t('inst.chooseFolder')}
                   className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150"
                   style={{
                     backgroundColor: 'var(--bg-subtle)',
@@ -173,7 +175,7 @@ export function InstallDialog({
                   }}
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
-                  <span>Folder</span>
+                  <span>{t('inst.folder')}</span>
                 </button>
               )}
               <button
@@ -191,7 +193,7 @@ export function InstallDialog({
                 ) : (
                   <GitBranch className="h-3.5 w-3.5" />
                 )}
-                <span>Inspect</span>
+                <span>{t('inst.inspect')}</span>
               </button>
             </form>
 
@@ -214,10 +216,10 @@ export function InstallDialog({
                 <div>
                   <div className="mb-2 flex items-center justify-between text-[13px]">
                     <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
-                      Discovered skills ({preview.candidates.length})
+                      {t('inst.discovered', { count: preview.candidates.length })}
                     </span>
                     <span className="font-mono-code" style={{ color: 'var(--text-muted)' }}>
-                      via {preview.method}
+                      {t('inst.via', { method: preview.method })}
                     </span>
                   </div>
                   <div
@@ -263,7 +265,7 @@ export function InstallDialog({
                                     color: 'var(--status-warn)',
                                   }}
                                 >
-                                  Already installed
+                                  {t('inst.already')}
                                 </span>
                               )}
                             </div>
@@ -288,7 +290,7 @@ export function InstallDialog({
                     className="mb-2 text-[13px] font-medium"
                     style={{ color: 'var(--text-primary)' }}
                   >
-                    Enable on agents after install
+                    {t('inst.enable')}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {agents.map((agent) => {
@@ -330,7 +332,7 @@ export function InstallDialog({
                       className="h-4 w-4 accent-[var(--accent)]"
                     />
                     <span style={{ color: 'var(--text-secondary)' }}>
-                      Overwrite already installed skill(s) in canonical store
+                      {t('inst.overwrite')}
                     </span>
                   </label>
                 )}
@@ -350,13 +352,13 @@ export function InstallDialog({
                 color: 'var(--text-secondary)',
               }}
             >
-              Cancel
+              {t('common.cancel')}
             </Dialog.Close>
             <button
               type="button"
               disabled={!preview || selectedSkillIds.length === 0 || installing}
               onClick={handleInstall}
-              className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-[var(--on-accent)] transition-colors duration-150 disabled:opacity-50"
               style={{ backgroundColor: 'var(--accent)' }}
             >
               {installing ? (
@@ -366,10 +368,10 @@ export function InstallDialog({
               )}
               <span>
                 {installing
-                  ? 'Installing...'
-                  : `Install ${selectedSkillIds.length || ''} skill${
-                      selectedSkillIds.length === 1 ? '' : 's'
-                    }`}
+                  ? t('inst.installing')
+                  : selectedSkillIds.length
+                    ? t('inst.installN', { count: selectedSkillIds.length })
+                    : t('inst.title')}
               </span>
             </button>
           </div>

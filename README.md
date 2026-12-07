@@ -1,157 +1,169 @@
-# SkillX (`skilldeck` / `sd`)
+<div align="center">
 
-Cross-platform, lightweight **Agent Skill Manager** with a pure-Go core (`CGO_ENABLED=0`), deterministic CLI (`sd`), native MCP server (`sd mcp`), and a keyboard-first Wails v3 desktop workbench.
+<img src="docs/assets/logo.png" width="112" alt="SkillDeck logo" />
 
-## Why SkillX
+# SkillDeck
 
-1. **Single Source of Truth (`~/.skilldeck/`)**: Stores canonical skills in `~/.skilldeck/store/<skill-id>/` and tracks declarative state + projection bindings in `~/.skilldeck/manifest.toml` (override with `SKILLDECK_HOME`).
-2. **Cross-Platform Safe Linker**: Uses native symlinks on macOS/Linux and **unprivileged NTFS Directory Junctions** (`DeviceIoControl` / `FSCTL_SET_REPARSE_POINT`) on Windows, with automatic hash-tracked copy fallback and strict destructive-action guardrails that never silently overwrite or delete unmanaged directories.
-3. **Unified Scattered Skill Management**: Scans global agent directories (Claude Code, Cursor, Codex, Gemini CLI, OpenCode, GitHub Copilot / Generic, plus custom adapters) and registered workspaces, letting you either **Adopt** (atomic move into store + safe link back) or **Track in place** (keep Git-committed project skills untouched).
-4. **Agent-First & Human-First**: Shares one core engine across `sd` (`--json`, `--yes`, semantic exit codes), `sd mcp` (official `modelcontextprotocol/go-sdk` over `stdio`), an embedded `skill-manager` meta-skill (`sd init`), and a three-pane Wails v3 desktop app synced live via `fsnotify`.
+**One library for every AI agent skill.**
+Find the skills scattered across Claude Code, Cursor, Codex, Gemini CLI, OpenCode and GitHub Copilot,<br />
+keep one canonical copy of each, and link it into every agent that needs it.
 
----
+[![CI](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml/badge.svg)](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/amemiya02/SkillX?include_prereleases&sort=semver&label=release)](https://github.com/amemiya02/SkillX/releases)
+[![Go](https://img.shields.io/github/go-mod/go-version/amemiya02/SkillX?logo=go&logoColor=white)](go.mod)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-4f5fd6)](#install)
+[![MCP](https://img.shields.io/badge/MCP-server%20included-23885a)](#use-it-from-your-agents-mcp)
 
-## Architecture
+English · [简体中文](README.zh-CN.md)
 
-```text
-.
-├── cmd/
-│   ├── sd/              # Pure-Go standalone CLI + MCP server binary (CGO_ENABLED=0)
-│   └── desktop/         # Wails v3 desktop app + --web local HTTP/SSE server mode
-├── internal/
-│   ├── core/
-│   │   ├── store/       # Canonical store I/O & atomic manifest.toml persistence
-│   │   ├── linker/      # Safe linking engine (link_unix.go / link_windows.go)
-│   │   ├── parser/      # SKILL.md YAML frontmatter parser & validator
-│   │   ├── discovery/   # Scattered skill scanner, Adopt & Track In-Place logic
-│   │   ├── fetcher/     # Public GitHub HTTP tarball + private git CLI importer
-│   │   └── doctor/      # Broken link, drift, collision & frontmatter repair engine
-│   ├── adapters/        # Extensible AgentAdapter interface & built-in presets
-│   ├── mcp/             # Official Go MCP SDK server & 10 typed tools
-│   └── metaskill/       # Embedded skill-manager SKILL.md & bootstrap installer
-├── frontend/            # Wails v3 React + TypeScript + Tailwind + Radix workbench
-└── docs/                # Architecture and data model specs
-```
+<img src="docs/assets/screenshot-dark.png" alt="SkillDeck desktop app: the skill library with one coloured segment per agent link" />
 
-See [docs/architecture.md](docs/architecture.md) for the full `manifest.toml` schema and guardrail specifications.
+</div>
 
----
+## Why SkillDeck
 
-## Quick Start
+Every coding agent keeps its own skills folder. Install the same skill in three agents and you end up with three copies that slowly drift apart, plus a pile of near-duplicates nobody remembers adopting.
 
-### Build from Source
+SkillDeck fixes that with one rule: **each skill lives once, in `~/.skilldeck/store/`, and agents get a link to it.**
 
-Prerequisites: Go 1.24+, Node 20+, pnpm 10+, and (for desktop binding regeneration) `wails3` (`go install github.com/wailsapp/wails/v3/cmd/wails3@latest`).
+- **Find everything.** One scan covers the global skill folders of every supported agent, your registered workspaces, and any extra paths you add.
+- **Collapse duplicates.** Copies that are byte-identical to the library version are replaced with links in one click. Copies that differ are shown side by side, so you choose which version wins. Every replaced copy is moved to `~/.skilldeck/backups/`, never deleted.
+- **Link anywhere.** Turn a skill on for an agent and SkillDeck creates a symlink (an unprivileged NTFS junction on Windows, or a hash-tracked copy where links aren't possible).
+- **Stay healthy.** Doctor finds broken links, copies that have drifted, name collisions and invalid `SKILL.md` frontmatter, and safely repairs whatever can be fixed automatically.
+- **Never lose work.** The linker refuses to overwrite or delete anything it doesn't manage, and an adoption that fails partway is rolled back.
+
+## Features
+
+| | |
+| --- | --- |
+| 🗂 **Library** | Every managed skill, with a coloured strip showing which agents it's linked into. Click a segment to link or unlink. |
+| 🔎 **Scattered** | Unmanaged skills grouped by agent: **Adopt** them, **Track in place** (for Git-committed project skills), or merge duplicates. |
+| 🩺 **Doctor** | Health audit with one-click safe repairs. The CLI and MCP server share the same engine. |
+| ⬇️ **Install** | Install from a GitHub repo, a subdirectory URL, or a local folder, then link to the agents you choose. |
+| 🧩 **Workspaces** | Link skills into a single project's `.claude/skills`, `.cursor/skills`, and so on, instead of globally. |
+| 🔄 **Updates** | The desktop app checks GitHub Releases, verifies the SHA-256 checksum, installs the new build and restarts. |
+| 🌐 **Languages** | English and Simplified Chinese, following your system language or set in Settings. |
+| ⌨️ **Keyboard-first** | `⌘K` quick jump, `/` filter, `j`/`k` to move, `⌘I` install, `⌘N` new skill. |
+
+<table>
+  <tr>
+    <td><img src="docs/assets/screenshot-light.png" alt="Library in light mode" /></td>
+    <td><img src="docs/assets/screenshot-doctor.png" alt="Doctor merging duplicate copies" /></td>
+  </tr>
+</table>
+
+## Install
+
+### Download
+
+Prebuilt binaries for macOS (Apple silicon and Intel), Windows and Linux are attached to each [GitHub Release](https://github.com/amemiya02/SkillX/releases):
+
+- `skilldeck-desktop_<version>_<os>_<arch>`: the desktop app, which keeps itself up to date.
+- `skilldeck_<version>_<os>_<arch>`: the `sd` CLI and MCP server, a single static binary.
+
+### Build from source
+
+Requires Go 1.26+, Node 22+ and pnpm 10+.
 
 ```bash
-# 1. Build the static pure-Go CLI + MCP binary (zero CGO)
-CGO_ENABLED=0 go build -o bin/sd ./cmd/sd
+git clone https://github.com/amemiya02/SkillX.git && cd SkillX
 
-# 2. Build the frontend and Wails v3 desktop app
-(cd frontend && pnpm install && pnpm build)
-go build -o bin/skillx-desktop ./cmd/desktop
+CGO_ENABLED=0 go build -o bin/sd ./cmd/sd          # CLI + MCP server (no CGO)
+(cd frontend && pnpm install && pnpm build)         # the desktop app embeds frontend/dist
+go build -o bin/skilldeck-desktop ./cmd/desktop
+
+./bin/skilldeck-desktop                             # native window
+./bin/skilldeck-desktop --web                       # or browser mode at http://127.0.0.1:47321
 ```
 
-### Bootstrap Your Agents
+On Linux the desktop build also needs `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`.
+
+## Quick start
+
+1. **Open SkillDeck → Scattered.** Click **Adopt all safe**. New skills move into the library with a link left behind, and identical duplicates become links.
+2. **Doctor.** Click **Auto-fix safe**. For copies that differ from the library, pick **Use library version** (the copy is backed up) or adopt it under a new ID.
+3. **Library.** Click the coloured segments to decide which agent gets which skill.
+
+The same flow from the terminal:
 
 ```bash
-# Install the embedded skill-manager meta-skill to detected agents
-./bin/sd init
-
-# Scan for existing scattered skills across all installed agents
-./bin/sd scan
-
-# Adopt an existing unmanaged skill (moves to ~/.skilldeck/store and links back)
-./bin/sd adopt ~/.claude/skills/my-skill
-
-# Track a Git-committed project skill in place (files stay untouched)
-./bin/sd track ./my-repo/.claude/skills/repo-skill
-
-# Install from a GitHub repo, subdirectory URL, or local directory
-./bin/sd add https://github.com/owner/repo/tree/main/skills/my-skill --target claude-code --target cursor
-
-# Scaffold a new validated skill
-./bin/sd scaffold api-audit -d "Review REST APIs for consistency" --target claude-code
-
-# Audit and safely repair broken links or copy drift
-./bin/sd doctor --fix
-
-# Launch the desktop workbench (or local browser server mode)
-./bin/skillx-desktop
-./bin/skillx-desktop --web --addr 127.0.0.1:47321
+sd scan                          # list unmanaged skills
+sd adopt --all                   # adopt new skills, merge identical duplicates
+sd merge ~/.codex/skills/pdf     # replace one duplicate with a link (add --force if it differs)
+sd link pdf -t cursor            # link a skill into another agent
+sd doctor --fix                  # audit and safely repair
+sd add https://github.com/owner/repo/tree/main/skills/my-skill -t claude-code
 ```
 
----
+Every command supports `--json`, `--yes` and `--home <dir>`. Exit codes are stable so agents can script against them:
 
-## CLI Contract (`sd`)
-
-All `sd` commands support `--json`, `--yes`, and `--home <dir>`. ANSI colors are automatically disabled when stdout is not a TTY or `NO_COLOR` is set.
-
-| Exit Code | Meaning |
+| Code | Meaning |
 | --- | --- |
 | `0` | Success |
-| `1` | Runtime / unexpected error |
-| `2` | Usage / invalid flag or argument |
-| `3` | Resource not found |
-| `4` | Safety conflict (e.g. unmanaged directory at target path) |
-| `5` | `sd doctor` reported one or more errors |
+| `1` | Runtime error |
+| `2` | Usage error |
+| `3` | Skill not found |
+| `4` | Safety conflict (an unmanaged path is in the way) |
+| `5` | `sd doctor` found errors |
 
----
+## Use it from your agents (MCP)
 
-## MCP Server Configuration (`sd mcp`)
+`sd mcp` serves 10 typed tools over stdio: `list_skills`, `search_skills`, `inspect_skill`, `enable_skill`, `disable_skill`, `install_skill`, `adopt_skill`, `validate_skill`, `scaffold_skill` and `run_doctor`. Run `sd init` to install the bundled `skill-manager` skill, which teaches your agents to use them.
 
-SkillX exposes 10 structured MCP tools over `stdio`: `list_skills`, `search_skills`, `inspect_skill`, `enable_skill`, `disable_skill`, `install_skill`, `adopt_skill`, `validate_skill`, `scaffold_skill`, and `run_doctor`.
-
-### Claude Code / Cursor / Generic MCP JSON
+<details>
+<summary>Claude Code · Cursor · generic MCP JSON</summary>
 
 ```json
-{
-  "mcpServers": {
-    "skillx": {
-      "command": "sd",
-      "args": ["mcp"]
-    }
-  }
-}
+{ "mcpServers": { "skilldeck": { "command": "sd", "args": ["mcp"] } } }
 ```
+</details>
 
-### Codex (`~/.codex/config.toml`)
+<details>
+<summary>Codex (<code>~/.codex/config.toml</code>)</summary>
 
 ```toml
-[mcp_servers.skillx]
+[mcp_servers.skilldeck]
 command = "sd"
 args = ["mcp"]
 ```
+</details>
 
-### OpenCode (`opencode.json`)
+<details>
+<summary>OpenCode (<code>opencode.json</code>)</summary>
 
 ```json
-{
-  "mcp": {
-    "skillx": {
-      "type": "local",
-      "command": ["sd", "mcp"],
-      "enabled": true
-    }
-  }
-}
+{ "mcp": { "skilldeck": { "type": "local", "command": ["sd", "mcp"], "enabled": true } } }
+```
+</details>
+
+## How it works
+
+```text
+            ~/.skilldeck/store/<skill>/           one canonical copy
+                        │
+        ┌──────────┬────┴─────┬──────────┬──────────┐
+        ▼          ▼          ▼          ▼          ▼
+   ~/.claude/  ~/.cursor/  ~/.codex/  ~/.gemini/  ~/.agents/     symlink · junction · copy
+    skills/     skills/     skills/    skills/     skills/
 ```
 
----
+State lives in `~/.skilldeck/manifest.toml` (override with `SKILLDECK_HOME`). The engine in `internal/core` is shared by the CLI (`cmd/sd`), the MCP server (`internal/mcp`) and the Wails v3 desktop app (`cmd/desktop`). The desktop app watches the manifest, so changes made from the terminal or by an agent show up immediately. See [docs/architecture.md](docs/architecture.md) for the manifest schema and the safety guardrails.
 
-## Development & Verification
+## Development
 
 ```bash
-# Run full Go test suite with race detector
-go test -race ./...
-
-# Verify Windows cross-compilation (including NTFS Junction implementation)
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./cmd/sd
-
-# Regenerate Wails v3 TypeScript bindings after changing cmd/desktop/service.go
-wails3 generate bindings -ts -d frontend/bindings ./cmd/desktop
-
-# Run frontend typecheck + production bundle
-(cd frontend && pnpm build)
+go test -race ./...                                          # all Go tests
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet ./...         # Windows junction code
+(cd frontend && pnpm build)                                  # typecheck + bundle
+wails3 generate bindings -ts -d frontend/bindings ./cmd/desktop   # after changing SkillService
 ```
+
+For frontend work, run `./bin/skilldeck-desktop --web`, then `pnpm dev` in `frontend/`. Vite proxies `/api` to the Go server.
+
+**Releasing:** push a `vX.Y.Z` tag. The [release workflow](.github/workflows/release.yml) builds the CLI with GoReleaser and the desktop app on each platform, uploads checksums, and publishes the release. That release is what the in-app updater picks up.
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a PR, run the commands under [Development](#development). Changes to the linker or store must keep the safety rules in [CLAUDE.md](CLAUDE.md#architecture): never overwrite or delete unmanaged paths, and roll back on failure.
+
+Agent marks come from [Simple Icons](https://simpleicons.org) (CC0). The Codex glyph is an original drawing.

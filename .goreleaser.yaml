@@ -1,6 +1,6 @@
 version: 2
 
-project_name: skillx
+project_name: skilldeck
 
 before:
   hooks:
@@ -37,6 +37,7 @@ archives:
           - zip
     files:
       - README.md
+      - README.zh-CN.md
       - docs/architecture.md
 
 checksum:
@@ -53,4 +54,4 @@ changelog:
 release:
   draft: true
   prerelease: auto
-  name_template: "SkillX {{.Tag}}"
+  name_template: "SkillDeck {{.Tag}}"

@@ -25,6 +25,9 @@ import * as store$0 from "../../internal/core/store/models.js";
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as metaskill$0 from "../../internal/metaskill/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as updater$0 from "../../internal/updater/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -58,11 +61,27 @@ export function AdoptSkill(path: string, skillID: string, preferCopy: boolean, a
 }
 
 /**
+ * AppVersion returns the running desktop build version.
+ */
+export function AppVersion(): $CancellablePromise<string> {
+    return $Call.ByID(1975382557);
+}
+
+/**
+ * CheckForUpdate asks GitHub Releases whether a newer desktop build exists.
+ */
+export function CheckForUpdate(): $CancellablePromise<updater$0.Info | null> {
+    return $Call.ByID(715798190).then(($result: any) => {
+        return $$createType6($result);
+    });
+}
+
+/**
  * FixDoctor safely repairs auto-fixable issues (or one specific issueID when non-empty).
  */
 export function FixDoctor(issueID: string): $CancellablePromise<doctor$0.Report | null> {
     return $Call.ByID(3248492240, issueID).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
@@ -71,7 +90,7 @@ export function FixDoctor(issueID: string): $CancellablePromise<doctor$0.Report 
  */
 export function GetOverview(): $CancellablePromise<$models.WorkbenchSnapshot | null> {
     return $Call.ByID(1744863351).then(($result: any) => {
-        return $$createType8($result);
+        return $$createType10($result);
     });
 }
 
@@ -80,7 +99,7 @@ export function GetOverview(): $CancellablePromise<$models.WorkbenchSnapshot | n
  */
 export function GetSettings(): $CancellablePromise<core$0.SettingsView | null> {
     return $Call.ByID(3733347833).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType12($result);
     });
 }
 
@@ -89,7 +108,7 @@ export function GetSettings(): $CancellablePromise<core$0.SettingsView | null> {
  */
 export function InspectSkill(id: string): $CancellablePromise<core$0.SkillDetail | null> {
     return $Call.ByID(1091775425, id).then(($result: any) => {
-        return $$createType12($result);
+        return $$createType14($result);
     });
 }
 
@@ -98,7 +117,7 @@ export function InspectSkill(id: string): $CancellablePromise<core$0.SkillDetail
  */
 export function InstallMetaSkill(targets: string[], force: boolean): $CancellablePromise<metaskill$0.InstallResult | null> {
     return $Call.ByID(1979614655, targets, force).then(($result: any) => {
-        return $$createType14($result);
+        return $$createType16($result);
     });
 }
 
@@ -107,7 +126,16 @@ export function InstallMetaSkill(targets: string[], force: boolean): $Cancellabl
  */
 export function InstallSource(req: core$0.AddRequest): $CancellablePromise<core$0.AddResult | null> {
     return $Call.ByID(3486240926, req).then(($result: any) => {
-        return $$createType16($result);
+        return $$createType18($result);
+    });
+}
+
+/**
+ * InstallUpdate downloads, verifies and installs the latest build; call RestartApp to switch to it.
+ */
+export function InstallUpdate(): $CancellablePromise<updater$0.Info | null> {
+    return $Call.ByID(1792372794).then(($result: any) => {
+        return $$createType6($result);
     });
 }
 
@@ -116,7 +144,7 @@ export function InstallSource(req: core$0.AddRequest): $CancellablePromise<core$
  */
 export function LinkSkill(req: core$0.LinkRequest): $CancellablePromise<core$0.ProjectionView | null> {
     return $Call.ByID(1219770597, req).then(($result: any) => {
-        return $$createType18($result);
+        return $$createType20($result);
     });
 }
 
@@ -125,7 +153,16 @@ export function LinkSkill(req: core$0.LinkRequest): $CancellablePromise<core$0.P
  */
 export function ListSkills(filter: core$0.ListFilter): $CancellablePromise<core$0.SkillView[]> {
     return $Call.ByID(3092932122, filter).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType21($result);
+    });
+}
+
+/**
+ * MergeDuplicate replaces a duplicate copy of a managed skill with a link; the copy is moved to backups.
+ */
+export function MergeDuplicate(path: string, force: boolean): $CancellablePromise<core$0.MergeResult | null> {
+    return $Call.ByID(3006307493, path, force).then(($result: any) => {
+        return $$createType23($result);
     });
 }
 
@@ -148,7 +185,7 @@ export function PickDirectory(title: string): $CancellablePromise<string> {
  */
 export function PreviewAdd(source: string): $CancellablePromise<$models.AddPreviewDTO | null> {
     return $Call.ByID(226136311, source).then(($result: any) => {
-        return $$createType21($result);
+        return $$createType25($result);
     });
 }
 
@@ -157,7 +194,7 @@ export function PreviewAdd(source: string): $CancellablePromise<$models.AddPrevi
  */
 export function ReadSkillFile(id: string, relPath: string): $CancellablePromise<core$0.SkillFileContent | null> {
     return $Call.ByID(1931670903, id, relPath).then(($result: any) => {
-        return $$createType23($result);
+        return $$createType27($result);
     });
 }
 
@@ -176,6 +213,13 @@ export function RemoveWorkspace(path: string): $CancellablePromise<void> {
 }
 
 /**
+ * RestartApp relaunches the desktop app (used after InstallUpdate).
+ */
+export function RestartApp(): $CancellablePromise<void> {
+    return $Call.ByID(1085728502);
+}
+
+/**
  * RevealInFileManager opens the OS file browser pointing at path.
  */
 export function RevealInFileManager(path: string): $CancellablePromise<void> {
@@ -187,7 +231,7 @@ export function RevealInFileManager(path: string): $CancellablePromise<void> {
  */
 export function RunDoctor(): $CancellablePromise<doctor$0.Report | null> {
     return $Call.ByID(2475236170).then(($result: any) => {
-        return $$createType6($result);
+        return $$createType8($result);
     });
 }
 
@@ -205,7 +249,7 @@ export function ScaffoldSkill(req: core$0.ScaffoldRequest): $CancellablePromise<
  */
 export function ScanScattered(): $CancellablePromise<discovery$0.ScanResult | null> {
     return $Call.ByID(1195560116).then(($result: any) => {
-        return $$createType25($result);
+        return $$createType29($result);
     });
 }
 
@@ -214,7 +258,7 @@ export function ScanScattered(): $CancellablePromise<discovery$0.ScanResult | nu
  */
 export function SearchSkills(query: string): $CancellablePromise<core$0.SkillView[]> {
     return $Call.ByID(768929118, query).then(($result: any) => {
-        return $$createType19($result);
+        return $$createType21($result);
     });
 }
 
@@ -239,7 +283,7 @@ export function UnlinkSkill(req: core$0.UnlinkRequest): $CancellablePromise<void
  */
 export function UpdateSettings(settings: store$0.Settings, customAgents: store$0.CustomAgentConfig[]): $CancellablePromise<core$0.SettingsView | null> {
     return $Call.ByID(4238332308, settings, customAgents).then(($result: any) => {
-        return $$createType10($result);
+        return $$createType12($result);
     });
 }
 
@@ -258,24 +302,28 @@ const $$createType1 = core$0.AdoptAllResult.createFrom;
 const $$createType2 = $Create.Nullable($$createType1);
 const $$createType3 = core$0.SkillView.createFrom;
 const $$createType4 = $Create.Nullable($$createType3);
-const $$createType5 = doctor$0.Report.createFrom;
+const $$createType5 = updater$0.Info.createFrom;
 const $$createType6 = $Create.Nullable($$createType5);
-const $$createType7 = $models.WorkbenchSnapshot.createFrom;
+const $$createType7 = doctor$0.Report.createFrom;
 const $$createType8 = $Create.Nullable($$createType7);
-const $$createType9 = core$0.SettingsView.createFrom;
+const $$createType9 = $models.WorkbenchSnapshot.createFrom;
 const $$createType10 = $Create.Nullable($$createType9);
-const $$createType11 = core$0.SkillDetail.createFrom;
+const $$createType11 = core$0.SettingsView.createFrom;
 const $$createType12 = $Create.Nullable($$createType11);
-const $$createType13 = metaskill$0.InstallResult.createFrom;
+const $$createType13 = core$0.SkillDetail.createFrom;
 const $$createType14 = $Create.Nullable($$createType13);
-const $$createType15 = core$0.AddResult.createFrom;
+const $$createType15 = metaskill$0.InstallResult.createFrom;
 const $$createType16 = $Create.Nullable($$createType15);
-const $$createType17 = core$0.ProjectionView.createFrom;
+const $$createType17 = core$0.AddResult.createFrom;
 const $$createType18 = $Create.Nullable($$createType17);
-const $$createType19 = $Create.Array($$createType3);
-const $$createType20 = $models.AddPreviewDTO.createFrom;
-const $$createType21 = $Create.Nullable($$createType20);
-const $$createType22 = core$0.SkillFileContent.createFrom;
+const $$createType19 = core$0.ProjectionView.createFrom;
+const $$createType20 = $Create.Nullable($$createType19);
+const $$createType21 = $Create.Array($$createType3);
+const $$createType22 = core$0.MergeResult.createFrom;
 const $$createType23 = $Create.Nullable($$createType22);
-const $$createType24 = discovery$0.ScanResult.createFrom;
+const $$createType24 = $models.AddPreviewDTO.createFrom;
 const $$createType25 = $Create.Nullable($$createType24);
+const $$createType26 = core$0.SkillFileContent.createFrom;
+const $$createType27 = $Create.Nullable($$createType26);
+const $$createType28 = discovery$0.ScanResult.createFrom;
+const $$createType29 = $Create.Nullable($$createType28);

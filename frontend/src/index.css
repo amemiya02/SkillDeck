@@ -1,92 +1,131 @@
 @import "tailwindcss";
 
+/* SkillDeck world: cool silver-blue neutrals on one ramp; colour only means an agent or a state. */
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --bg-canvas: #f6f7f9;
+  /* Neutral ramp (light) */
+  --bg-canvas: #f4f6f8;
   --bg-surface: #ffffff;
-  --bg-subtle: #eff1f5;
+  --bg-subtle: #e9edf1;
   --bg-elevated: #ffffff;
-  --bg-hover: #eceff4;
-  --bg-selected: #e8eefc;
+  --bg-hover: #e3e8ed;
+  --bg-selected: #dcebf8;
+  --bg-sidebar: #e6ebef;
 
-  --border-subtle: #e4e7ec;
-  --border-strong: #cfd5df;
+  --border-subtle: #dde3e8;
+  --border-strong: #c6ced6;
 
-  --text-primary: #111318;
-  --text-secondary: #434b59;
-  --text-muted: #5d6675;
+  --text-primary: #16191c;
+  --text-secondary: #3f474f;
+  --text-muted: #5c6670;
 
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.1);
-  --accent-border: rgba(37, 99, 235, 0.28);
+  --accent: #1a72b3;
+  --accent-hover: #155f96;
+  --accent-soft: rgba(31, 126, 196, 0.1);
+  --accent-border: rgba(31, 126, 196, 0.32);
+  --on-accent: #ffffff;
 
-  --status-ok: #15803d;
-  --status-ok-bg: rgba(21, 128, 61, 0.1);
-  --status-warn: #b45309;
-  --status-warn-bg: rgba(180, 83, 9, 0.11);
-  --status-err: #b91c1c;
-  --status-err-bg: rgba(185, 28, 28, 0.1);
+  --status-ok: #23804a;
+  --status-ok-bg: rgba(35, 128, 74, 0.1);
+  --status-warn: #a75a06;
+  --status-warn-bg: rgba(167, 90, 6, 0.11);
+  --status-err: #c0322a;
+  --status-err-bg: rgba(192, 50, 42, 0.1);
 
-  --shadow-overlay: 0 20px 50px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  /* Agent hues: one per agent, used only to mean that agent */
+  --agent-claude-code: #c9643f;
+  --agent-cursor: #2a3036;
+  --agent-codex: #23885a;
+  --agent-gemini-cli: #4f5fd6;
+  --agent-opencode: #8452c9;
+  --agent-copilot: #0f8794;
+  --agent-custom: #6b757e;
+  --band-off: #e1e6eb;
 
-  /* Syntax tokens (light) */
-  --code-bg: #f8f9fb;
-  --tok-comment: #6b7280;
-  --tok-keyword: #1d4ed8;
-  --tok-string: #15803d;
-  --tok-number: #b45309;
-  --tok-function: #6d28d9;
-  --tok-operator: #4b5563;
-  --tok-punct: #64748b;
-  --tok-prop: #0f766e;
+  --logo-ground: #16191c;
+  --logo-core: #f4f6f8;
+
+  --shadow-overlay: 0 18px 44px -12px rgba(22, 25, 28, 0.22), 0 0 0 1px rgba(22, 25, 28, 0.07);
+
+  --code-bg: #f6f8fa;
+  --tok-comment: #6b7480;
+  --tok-keyword: #1f63b8;
+  --tok-string: #23804a;
+  --tok-number: #a75a06;
+  --tok-function: #7046b8;
+  --tok-operator: #46505a;
+  --tok-punct: #5c6670;
+  --tok-prop: #0f7480;
 
   color-scheme: light;
 }
 
 :root.dark {
-  --bg-canvas: #0d0f13;
-  --bg-surface: #13161c;
-  --bg-subtle: #1a1e26;
-  --bg-elevated: #171a22;
-  --bg-hover: #1f242e;
-  --bg-selected: rgba(91, 141, 239, 0.15);
+  --bg-canvas: #15181b;
+  --bg-surface: #1a1e22;
+  --bg-subtle: #22272c;
+  --bg-elevated: #20252a;
+  --bg-hover: #262c32;
+  --bg-selected: rgba(84, 166, 230, 0.18);
+  --bg-sidebar: #111417;
 
-  --border-subtle: #232833;
-  --border-strong: #323949;
+  --border-subtle: #2a3036;
+  --border-strong: #3a424a;
 
-  --text-primary: #f1f3f7;
-  --text-secondary: #b7c0ce;
-  --text-muted: #8b95a6;
+  --text-primary: #eef1f4;
+  --text-secondary: #bcc4cc;
+  --text-muted: #9099a3;
 
-  --accent: #5b8def;
-  --accent-hover: #74a0f5;
-  --accent-soft: rgba(91, 141, 239, 0.14);
-  --accent-border: rgba(91, 141, 239, 0.34);
+  --accent: #54a6e6;
+  --accent-hover: #74b8ec;
+  --accent-soft: rgba(84, 166, 230, 0.15);
+  --accent-border: rgba(84, 166, 230, 0.38);
+  --on-accent: #0c1620;
 
-  --status-ok: #34d399;
-  --status-ok-bg: rgba(52, 211, 153, 0.13);
-  --status-warn: #fbbf24;
-  --status-warn-bg: rgba(251, 191, 36, 0.13);
-  --status-err: #f87171;
-  --status-err-bg: rgba(248, 113, 113, 0.14);
+  --status-ok: #4cc380;
+  --status-ok-bg: rgba(76, 195, 128, 0.14);
+  --status-warn: #e6a347;
+  --status-warn-bg: rgba(230, 163, 71, 0.14);
+  --status-err: #f07a70;
+  --status-err-bg: rgba(240, 122, 112, 0.14);
 
-  --shadow-overlay: 0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --agent-claude-code: #e58a66;
+  --agent-cursor: #c3cbd2;
+  --agent-codex: #4cbd85;
+  --agent-gemini-cli: #8a96f2;
+  --agent-opencode: #b28bec;
+  --agent-copilot: #3cc0cc;
+  --agent-custom: #9099a3;
+  --band-off: #2a3036;
 
-  /* Syntax tokens (dark) */
-  --code-bg: #0f1218;
-  --tok-comment: #7c8698;
-  --tok-keyword: #7aa2f7;
-  --tok-string: #73daca;
-  --tok-number: #ff9e64;
-  --tok-function: #bb9af7;
-  --tok-operator: #89ddff;
-  --tok-punct: #9aa5ce;
-  --tok-prop: #7dcfff;
+  --logo-ground: #2a3036;
+  --logo-core: #eef1f4;
+
+  --shadow-overlay: 0 22px 54px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  --code-bg: #15191d;
+  --tok-comment: #808a95;
+  --tok-keyword: #7cb4f0;
+  --tok-string: #6fd3a0;
+  --tok-number: #f0b36a;
+  --tok-function: #c2a3f5;
+  --tok-operator: #9fd8e6;
+  --tok-punct: #a0a9b3;
+  --tok-prop: #6fd0dc;
 
   color-scheme: dark;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: inherit;
+}
+
+input,
+textarea {
+  caret-color: var(--accent);
 }
 
 * {

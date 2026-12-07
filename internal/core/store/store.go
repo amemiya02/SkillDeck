@@ -285,7 +285,7 @@ func (s *Store) saveUnlocked(m *Manifest) error {
 		return fmt.Errorf("marshal manifest: %w", err)
 	}
 
-	header := "# SkillDeck / SkillX declarative state manifest — managed by `sd`.\n"
+	header := "# SkillDeck declarative state manifest — managed by `sd`.\n"
 	payload := append([]byte(header), data...)
 
 	tmp, err := os.CreateTemp(s.homeDir, ".manifest-*.toml.tmp")

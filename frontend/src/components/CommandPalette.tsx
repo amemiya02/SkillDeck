@@ -14,6 +14,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { fuzzyScore } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import type { NavSection, SkillView, ThemePreference } from '@/lib/types'
 
 interface CommandPaletteProps {
@@ -32,7 +33,7 @@ interface CommandPaletteProps {
 
 interface PaletteItem {
   id: string
-  group: 'Actions' | 'Views' | 'Skills'
+  group: string
   label: string
   hint?: string
   keywords: string
@@ -53,6 +54,7 @@ export function CommandPalette({
   onRescan,
   onCycleTheme,
 }: CommandPaletteProps) {
+  const { t } = useT()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -74,8 +76,8 @@ export function CommandPalette({
     const base: PaletteItem[] = [
       {
         id: 'act:install',
-        group: 'Actions',
-        label: 'Install skill from GitHub URL or folder',
+        group: t('palette.actions'),
+        label: t('palette.install'),
         hint: '⌘I',
         keywords: 'add install import github repo url folder drop',
         icon: <Plus className="h-4 w-4" />,
@@ -83,8 +85,8 @@ export function CommandPalette({
       },
       {
         id: 'act:scaffold',
-        group: 'Actions',
-        label: 'Scaffold a new SKILL.md template',
+        group: t('palette.actions'),
+        label: t('palette.scaffold'),
         hint: '⌘N',
         keywords: 'new create scaffold template author',
         icon: <Sparkles className="h-4 w-4" />,
@@ -92,8 +94,8 @@ export function CommandPalette({
       },
       {
         id: 'act:rescan',
-        group: 'Actions',
-        label: 'Scan for scattered unmanaged skills',
+        group: t('palette.actions'),
+        label: t('palette.rescan'),
         keywords: 'scan discover adopt scattered unmanaged',
         icon: <Radar className="h-4 w-4" />,
         run: closeAnd(() => {
@@ -103,8 +105,8 @@ export function CommandPalette({
       },
       {
         id: 'act:doctor-fix',
-        group: 'Actions',
-        label: 'Run Doctor auto-fix on safe issues',
+        group: t('palette.actions'),
+        label: t('palette.doctorFix'),
         keywords: 'doctor fix repair broken link drift',
         icon: <Wrench className="h-4 w-4" />,
         run: closeAnd(() => {
@@ -114,48 +116,48 @@ export function CommandPalette({
       },
       {
         id: 'act:theme',
-        group: 'Actions',
-        label: `Switch theme (current: ${theme})`,
+        group: t('palette.actions'),
+        label: t('palette.switchTheme', { theme: t(`theme.${theme}`) }),
         keywords: 'theme light dark system appearance',
         icon: theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />,
         run: closeAnd(onCycleTheme),
       },
       {
         id: 'nav:all',
-        group: 'Views',
-        label: 'Go to All skills',
+        group: t('palette.views'),
+        label: t('palette.goAll'),
         keywords: 'all skills list',
         icon: <Layers className="h-4 w-4" />,
         run: closeAnd(() => onNavigate({ kind: 'all' })),
       },
       {
         id: 'nav:scattered',
-        group: 'Views',
-        label: 'Go to Scattered skills',
+        group: t('palette.views'),
+        label: t('palette.goScattered'),
         keywords: 'scattered unmanaged adopt track',
         icon: <Radar className="h-4 w-4" />,
         run: closeAnd(() => onNavigate({ kind: 'scattered' })),
       },
       {
         id: 'nav:workspaces',
-        group: 'Views',
-        label: 'Go to Workspaces',
+        group: t('palette.views'),
+        label: t('palette.goWorkspaces'),
         keywords: 'workspaces projects repos',
         icon: <FolderKanban className="h-4 w-4" />,
         run: closeAnd(() => onNavigate({ kind: 'workspaces' })),
       },
       {
         id: 'nav:doctor',
-        group: 'Views',
-        label: 'Go to Doctor diagnostics',
+        group: t('palette.views'),
+        label: t('palette.goDoctor'),
         keywords: 'doctor health diagnostics',
         icon: <Activity className="h-4 w-4" />,
         run: closeAnd(() => onNavigate({ kind: 'doctor' })),
       },
       {
         id: 'nav:settings',
-        group: 'Views',
-        label: 'Go to Settings',
+        group: t('palette.views'),
+        label: t('palette.goSettings'),
         keywords: 'settings preferences manifest store',
         icon: <Settings className="h-4 w-4" />,
         run: closeAnd(() => onNavigate({ kind: 'settings' })),
@@ -164,9 +166,12 @@ export function CommandPalette({
 
     const skillItems: PaletteItem[] = skills.map((sk) => ({
       id: `skill:${sk.id}`,
-      group: 'Skills',
+      group: t('palette.skills'),
       label: sk.name || sk.id,
-      hint: sk.projections.length > 0 ? `${sk.projections.length} linked` : sk.source_type,
+      hint:
+        sk.projections.length > 0
+          ? t('palette.linked', { count: sk.projections.length })
+          : t(`source.${sk.source_type}`),
       keywords: `${sk.id} ${sk.name} ${sk.description} ${(sk.tags ?? []).join(' ')}`,
       icon: <Layers className="h-4 w-4" />,
       run: closeAnd(() => {
@@ -177,6 +182,7 @@ export function CommandPalette({
 
     return [...base, ...skillItems]
   }, [
+    t,
     skills,
     theme,
     onOpenChange,
@@ -232,9 +238,9 @@ export function CommandPalette({
             boxShadow: 'var(--shadow-overlay)',
           }}
         >
-          <Dialog.Title className="sr-only">Command palette</Dialog.Title>
+          <Dialog.Title className="sr-only">{t('palette.title')}</Dialog.Title>
           <Dialog.Description className="sr-only">
-            Jump to a skill, change view, or execute an action
+            {t('palette.desc')}
           </Dialog.Description>
 
           <div
@@ -247,7 +253,7 @@ export function CommandPalette({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Jump to skill, agent, or command..."
+              placeholder={t('palette.placeholder')}
               className="flex-1 bg-transparent text-[14px] focus:outline-none"
               style={{ color: 'var(--text-primary)' }}
             />
@@ -266,7 +272,7 @@ export function CommandPalette({
           <div className="max-h-[360px] overflow-y-auto py-1.5">
             {filtered.length === 0 ? (
               <div className="px-4 py-8 text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                No matching skills or commands.
+                {t('palette.empty')}
               </div>
             ) : (
               filtered.map((item, idx) => {

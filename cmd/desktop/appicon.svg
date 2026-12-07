@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- SkillDeck app icon: one deck of skills fanned out to agents. The back cards carry agent hues
+       (Claude Code, Gemini CLI); the front card is the canonical copy. Same geometry as Logo.tsx.
+       macOS grid: 824px rounded square centred on a 1024 canvas. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a3036"/>
+      <stop offset="1" stop-color="#121518"/>
+    </linearGradient>
+    <filter id="s" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+    <filter id="c" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#g)" filter="url(#s)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <g filter="url(#c)">
+    <rect x="347" y="262" width="330" height="440" rx="56" fill="#e58a66" transform="rotate(-22 512 772)"/>
+    <rect x="347" y="262" width="330" height="440" rx="56" fill="#8a96f2" transform="rotate(22 512 772)"/>
+    <rect x="347" y="262" width="330" height="440" rx="56" fill="#eef1f4"/>
+  </g>
+  <rect x="407" y="332" width="210" height="30" rx="15" fill="#4cbd85"/>
+  <rect x="407" y="396" width="150" height="30" rx="15" fill="#c6ced6"/>
+  <rect x="407" y="460" width="180" height="30" rx="15" fill="#c6ced6"/>
+</svg>

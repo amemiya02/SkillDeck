@@ -1,8 +1,8 @@
-# SkillX / SkillDeck Architecture & Data Model
+# SkillDeck Architecture & Data Model
 
 ## Overview
 
-SkillX (working name `skilldeck`, CLI binary `sd`) is a pure-Go, zero-CGO cross-platform Agent Skill Manager with three first-class frontends sharing a single engine (`internal/core`):
+SkillDeck (CLI binary `sd`) is a pure-Go, zero-CGO cross-platform Agent Skill Manager with three first-class frontends sharing a single engine (`internal/core`):
 
 1. **Deterministic CLI (`cmd/sd`)** — built with `cobra`, supporting `--json`, `--yes`, semantic exit codes, and automatic TTY detection.
 2. **Native MCP Server (`sd mcp` / `internal/mcp`)** — built on the official `github.com/modelcontextprotocol/go-sdk` over `stdio`.

@@ -6,8 +6,10 @@ import {
   Radar,
   Search,
   Settings,
-  Terminal,
 } from 'lucide-react'
+import { LogoMark } from '@/components/Logo'
+import { AgentMark } from '@/lib/agents'
+import { useT } from '@/lib/i18n'
 import type { AgentView, NavSection, WorkspaceView } from '@/lib/types'
 
 interface LeftRailProps {
@@ -23,6 +25,8 @@ interface LeftRailProps {
   onOpenInstall: () => void
   onOpenScaffold: () => void
   isMacDesktop: boolean
+  /** Latest release version when an update is available. */
+  updateAvailable?: string
 }
 
 export function LeftRail({
@@ -37,8 +41,10 @@ export function LeftRail({
   onOpenCommandPalette,
   onOpenInstall,
   onOpenScaffold,
+  updateAvailable,
   isMacDesktop,
 }: LeftRailProps) {
+  const { t } = useT()
   const isSelected = (candidate: NavSection): boolean => {
     if (candidate.kind !== section.kind) return false
     if (candidate.kind === 'agent' && section.kind === 'agent') {
@@ -52,28 +58,24 @@ export function LeftRail({
 
   return (
     <aside
-      className="flex h-full w-[232px] shrink-0 flex-col border-r"
-      style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)' }}
+      className="flex h-full w-[236px] shrink-0 flex-col border-r"
+      style={{ backgroundColor: 'var(--bg-sidebar)', borderColor: 'var(--border-subtle)' }}
     >
-      {/* Top titlebar / brand header */}
+      {/* macOS: the inset traffic lights own the top 52px; keep it clear and draggable. */}
+      {isMacDesktop && <div className="wails-drag h-[52px] shrink-0" aria-hidden="true" />}
+
       <div
-        className={`wails-drag flex items-center justify-between px-3.5 ${
-          isMacDesktop ? 'pt-9 pb-2.5' : 'pt-3.5 pb-2.5'
+        className={`wails-drag flex items-center justify-between px-3.5 pb-3 ${
+          isMacDesktop ? 'pt-0' : 'pt-4'
         }`}
       >
         <div className="flex items-center gap-2">
-          <div
-            className="flex h-6 w-6 items-center justify-center rounded-md font-semibold text-[13px]"
-            style={{ backgroundColor: 'var(--accent)', color: '#ffffff' }}
-            aria-hidden="true"
-          >
-            S
-          </div>
+          <LogoMark size={22} />
           <span
-            className="text-[15px] font-semibold tracking-[-0.02em]"
+            className="text-[15px] font-semibold tracking-[-0.01em]"
             style={{ color: 'var(--text-primary)' }}
           >
-            SkillX
+            SkillDeck
           </span>
         </div>
 
@@ -81,15 +83,12 @@ export function LeftRail({
           <button
             type="button"
             onClick={onOpenInstall}
-            title="Install skill (Cmd/Ctrl+I)"
-            className="flex h-7 w-7 items-center justify-center rounded-md border transition-colors duration-150 hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
-              color: 'var(--text-primary)',
-            }}
+            title={t('rail.installTitle')}
+            aria-label={t('rail.installAria')}
+            className="flex h-7 w-7 items-center justify-center rounded-md transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+            style={{ color: 'var(--text-secondary)' }}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -108,7 +107,7 @@ export function LeftRail({
         >
           <span className="flex items-center gap-2">
             <Search className="h-3.5 w-3.5" />
-            <span>Quick jump</span>
+            <span>{t('rail.quickJump')}</span>
           </span>
           <kbd
             className="font-mono-code rounded border px-1.5 py-0.5 text-[13px] leading-none"
@@ -124,19 +123,19 @@ export function LeftRail({
       </div>
 
       {/* Scrollable navigation list */}
-      <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label="Primary navigation">
+      <nav className="flex-1 overflow-y-auto px-2 pb-3" aria-label={t('rail.nav')}>
         <div className="space-y-0.5">
           <RailItem
             active={isSelected({ kind: 'all' })}
             icon={<Layers className="h-4 w-4" />}
-            label="All skills"
+            label={t('rail.allSkills')}
             count={totalSkills}
             onClick={() => onSelect({ kind: 'all' })}
           />
           <RailItem
             active={isSelected({ kind: 'scattered' })}
             icon={<Radar className="h-4 w-4" />}
-            label="Scattered"
+            label={t('rail.scattered')}
             count={scatteredCount}
             badgeTone={scatteredCount > 0 ? 'warn' : undefined}
             onClick={() => onSelect({ kind: 'scattered' })}
@@ -144,7 +143,7 @@ export function LeftRail({
           <RailItem
             active={isSelected({ kind: 'doctor' })}
             icon={<Activity className="h-4 w-4" />}
-            label="Doctor"
+            label={t('rail.doctor')}
             count={doctorIssueCount}
             badgeTone={
               doctorErrorCount > 0 ? 'error' : doctorIssueCount > 0 ? 'warn' : undefined
@@ -156,28 +155,18 @@ export function LeftRail({
         {/* Detected Agents */}
         <div className="mt-5">
           <div
-            className="px-2.5 pb-1.5 text-[13px] font-medium"
+            className="px-2.5 pb-1 text-[11px] font-semibold"
             style={{ color: 'var(--text-muted)' }}
           >
-            Agents
+            {t('rail.agents')}
           </div>
           <div className="space-y-0.5">
             {agents.map((agent) => (
               <RailItem
                 key={agent.id}
                 active={isSelected({ kind: 'agent', agentId: agent.id })}
-                icon={
-                  <span className="relative flex h-4 w-4 items-center justify-center">
-                    <Terminal className="h-3.5 w-3.5" />
-                    {agent.installed && (
-                      <span
-                        className="absolute -right-0.5 -bottom-0.5 h-1.5 w-1.5 rounded-full"
-                        style={{ backgroundColor: 'var(--status-ok)' }}
-                        title="Detected on this machine"
-                      />
-                    )}
-                  </span>
-                }
+                icon={<AgentMark id={agent.id} displayName={agent.display_name} size={20} />}
+                hint={agent.installed ? undefined : t('rail.notDetected')}
                 label={agent.display_name}
                 count={agent.active_skill_count}
                 dim={!agent.installed && agent.active_skill_count === 0}
@@ -190,16 +179,16 @@ export function LeftRail({
         {/* Workspaces */}
         <div className="mt-5">
           <div className="flex items-center justify-between px-2.5 pb-1.5">
-            <span className="text-[13px] font-medium" style={{ color: 'var(--text-muted)' }}>
-              Workspaces
+            <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+              {t('rail.workspaces')}
             </span>
             <button
               type="button"
               onClick={() => onSelect({ kind: 'workspaces' })}
-              className="rounded px-1 text-[13px] transition-colors duration-150 hover:underline"
+              className="rounded px-1 text-[11px] font-medium transition-colors duration-150 hover:underline"
               style={{ color: 'var(--text-muted)' }}
             >
-              Manage
+              {t('rail.manage')}
             </button>
           </div>
           <div className="space-y-0.5">
@@ -211,7 +200,7 @@ export function LeftRail({
                 style={{ color: 'var(--text-muted)' }}
               >
                 <FolderKanban className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">Add workspace</span>
+                <span className="truncate">{t('rail.addWorkspace')}</span>
               </button>
             ) : (
               workspaces.map((ws) => (
@@ -244,7 +233,16 @@ export function LeftRail({
           }}
         >
           <Settings className="h-4 w-4" />
-          <span>Settings</span>
+          <span>{t('rail.settings')}</span>
+          {updateAvailable && (
+            <span
+              className="rounded px-1.5 py-px text-[11px] font-semibold text-[var(--on-accent)]"
+              style={{ backgroundColor: 'var(--accent)' }}
+              title={t('rail.updateAvailable', { version: updateAvailable })}
+            >
+              {t('rail.update')}
+            </span>
+          )}
         </button>
         <button
           type="button"
@@ -252,7 +250,7 @@ export function LeftRail({
           className="rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors duration-150 hover:opacity-85"
           style={{ color: 'var(--accent)' }}
         >
-          New skill
+          {t('rail.newSkill')}
         </button>
       </div>
     </aside>
@@ -266,36 +264,38 @@ interface RailItemProps {
   count?: number
   badgeTone?: 'warn' | 'error'
   dim?: boolean
+  hint?: string
   onClick: () => void
 }
 
-function RailItem({ active, icon, label, count, badgeTone, dim, onClick }: RailItemProps) {
-  const badgeStyle =
-    badgeTone === 'error'
-      ? { backgroundColor: 'var(--status-err-bg)', color: 'var(--status-err)' }
+function RailItem({ active, icon, label, count, badgeTone, dim, hint, onClick }: RailItemProps) {
+  const countColor = active
+    ? 'var(--on-accent)'
+    : badgeTone === 'error'
+      ? 'var(--status-err)'
       : badgeTone === 'warn'
-        ? { backgroundColor: 'var(--status-warn-bg)', color: 'var(--status-warn)' }
-        : { color: active ? 'var(--accent)' : 'var(--text-muted)' }
+        ? 'var(--status-warn)'
+        : 'var(--text-muted)'
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] transition-colors duration-150"
+      title={hint}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-[13px] transition-colors duration-150 ${
+        active ? '' : 'hover:bg-[var(--bg-hover)]'
+      }`}
       style={{
-        backgroundColor: active ? 'var(--bg-selected)' : 'transparent',
-        color: active
-          ? 'var(--accent)'
-          : dim
-            ? 'var(--text-muted)'
-            : 'var(--text-primary)',
+        backgroundColor: active ? 'var(--accent)' : 'transparent',
+        color: active ? 'var(--on-accent)' : dim ? 'var(--text-muted)' : 'var(--text-primary)',
         fontWeight: active ? 500 : 400,
       }}
     >
       <span className="flex min-w-0 items-center gap-2">
         <span
-          className="shrink-0"
-          style={{ color: active ? 'var(--accent)' : 'var(--text-muted)' }}
+          className="flex w-5 shrink-0 justify-center"
+          style={{ color: active ? 'var(--on-accent)' : 'var(--text-muted)', opacity: dim ? 0.6 : 1 }}
         >
           {icon}
         </span>
@@ -303,10 +303,8 @@ function RailItem({ active, icon, label, count, badgeTone, dim, onClick }: RailI
       </span>
       {typeof count === 'number' && (count > 0 || badgeTone) && (
         <span
-          className={`tabular-nums shrink-0 text-[13px] font-medium ${
-            badgeTone ? 'rounded px-1.5 py-0.5 leading-none' : ''
-          }`}
-          style={badgeStyle}
+          className="tabular-nums shrink-0 text-[12px] font-medium"
+          style={{ color: countColor }}
         >
           {count}
         </span>

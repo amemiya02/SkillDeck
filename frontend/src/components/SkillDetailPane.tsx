@@ -15,6 +15,9 @@ import {
   Trash2,
 } from 'lucide-react'
 import { api } from '@/lib/api'
+import { AgentMark, BUILTIN_AGENT_ORDER, agentHue } from '@/lib/agents'
+import { displayPath } from '@/lib/paths'
+import { useT, type TFunction } from '@/lib/i18n'
 import { highlightCode, inferLanguageFromPath, renderMarkdown } from '@/lib/markdown'
 import type {
   AgentView,
@@ -40,26 +43,26 @@ interface SkillDetailPaneProps {
   onToast: (message: string, tone?: 'ok' | 'error') => void
 }
 
-function statusPillInfo(proj?: ProjectionView): {
+function statusPillInfo(t: TFunction, proj?: ProjectionView): {
   label: string
   bg: string
   fg: string
 } {
   if (!proj) {
-    return { label: 'Off', bg: 'transparent', fg: 'var(--text-muted)' }
+    return { label: t('detail.off'), bg: 'transparent', fg: 'var(--text-muted)' }
   }
   if (proj.status === 'drift') {
-    return { label: 'Drift', bg: 'var(--status-warn-bg)', fg: 'var(--status-warn)' }
+    return { label: t('status.drift'), bg: 'var(--status-warn-bg)', fg: 'var(--status-warn)' }
   }
   if (proj.status === 'broken' || proj.status === 'missing' || proj.status === 'conflict' || proj.status === 'wrong_target') {
-    const label =
-      proj.status === 'wrong_target'
-        ? 'Wrong target'
-        : proj.status.charAt(0).toUpperCase() + proj.status.slice(1)
-    return { label, bg: 'var(--status-err-bg)', fg: 'var(--status-err)' }
+    return { label: t(`status.${proj.status}`), bg: 'var(--status-err-bg)', fg: 'var(--status-err)' }
   }
   const modeLabel =
-    proj.mode === 'junction' ? 'Junction' : proj.mode === 'copy' ? 'Copy' : 'Symlink'
+    proj.mode === 'junction'
+      ? t('link.junction')
+      : proj.mode === 'copy'
+        ? t('link.copy')
+        : t('link.symlink')
   return { label: modeLabel, bg: 'var(--status-ok-bg)', fg: 'var(--status-ok)' }
 }
 
@@ -77,6 +80,7 @@ export function SkillDetailPane({
   onRevealFinder,
   onToast,
 }: SkillDetailPaneProps) {
+  const { t } = useT()
   const [activeTab, setActiveTab] = useState<'overview' | 'files' | 'actions'>('overview')
   const [selectedFile, setSelectedFile] = useState<string>('SKILL.md')
   const [fileContent, setFileContent] = useState<SkillFileContent | null>(null)
@@ -122,17 +126,17 @@ export function SkillDetailPane({
 
   if (!detail) {
     return (
-      <main
-        className="flex h-full flex-1 flex-col items-center justify-center px-8 text-center"
-        style={{ backgroundColor: 'var(--bg-surface)' }}
+      <aside
+        className="flex h-full w-[400px] shrink-0 flex-col items-center justify-center border-l px-8 text-center xl:w-[440px]"
+        style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
       >
         <p className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
-          {loading ? 'Loading skill...' : 'Select a skill to inspect'}
+          {loading ? t('detail.loading') : t('detail.select')}
         </p>
         <p className="mt-1 max-w-[34ch] text-[13px]" style={{ color: 'var(--text-muted)' }}>
-          Use arrow keys or j/k to browse, or press Cmd/Ctrl+K to open the command palette.
+          {t('detail.selectHint')}
         </p>
-      </main>
+      </aside>
     )
   }
 
@@ -151,190 +155,100 @@ export function SkillDetailPane({
     try {
       await navigator.clipboard.writeText(detail.skill_dir)
       setCopiedPath(true)
-      onToast('Copied skill directory path')
+      onToast(t('detail.copied'))
       setTimeout(() => setCopiedPath(false), 1500)
     } catch {
-      onToast('Clipboard access unavailable', 'error')
+      onToast(t('detail.noClipboard'), 'error')
     }
   }
 
   return (
-    <main
-      className="flex h-full min-w-0 flex-1 flex-col overflow-hidden"
-      style={{ backgroundColor: 'var(--bg-surface)' }}
+    <aside
+      className="flex h-full w-[400px] shrink-0 flex-col overflow-hidden border-l xl:w-[440px]"
+      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+      aria-label={t('detail.inspector')}
     >
-      {/* Top skill header */}
-      <header
-        className="wails-drag shrink-0 border-b px-6 pt-4 pb-3.5"
+      {/* Titlebar line: actions sit on the same 52px line as the list toolbar */}
+      <div
+        className="wails-drag flex h-[52px] shrink-0 items-center justify-end gap-1.5 border-b px-4"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2
-              className="truncate text-[18px] font-semibold tracking-[-0.02em]"
-              style={{ color: 'var(--text-primary)' }}
-            >
-              {detail.name || detail.id}
-            </h2>
-            <p className="mt-1 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-              {detail.description || 'No description defined in frontmatter.'}
-            </p>
-          </div>
-          <div className="wails-nodrag flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onOpenEditor(detail.skill_dir)}
-              className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-subtle)',
-                color: 'var(--text-primary)',
-              }}
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onRevealFinder(detail.skill_dir)}
-              className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150"
-              style={{
-                borderColor: 'var(--border-subtle)',
-                backgroundColor: 'var(--bg-surface)',
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <FolderOpen className="h-3.5 w-3.5" />
-              <span>Reveal</span>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          onClick={() => onOpenEditor(detail.skill_dir)}
+          className="wails-nodrag inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-medium transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+          style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          {t('detail.openEditor')}
+        </button>
+        <button
+          type="button"
+          onClick={() => onRevealFinder(detail.skill_dir)}
+          className="wails-nodrag inline-flex h-7 items-center gap-1.5 rounded-[7px] border px-2.5 text-[12px] font-medium transition-colors duration-150 hover:bg-[var(--bg-hover)]"
+          style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)' }}
+        >
+          <FolderOpen className="h-3.5 w-3.5" />
+          {t('set.reveal')}
+        </button>
+      </div>
+
+      <header className="shrink-0 px-5 pt-4 pb-3">
+        <h2 className="truncate text-[17px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+          {detail.name || detail.id}
+        </h2>
+        <p className="mt-1 line-clamp-3 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+          {detail.description || t('detail.noDescription')}
+        </p>
       </header>
 
-      {/* Sticky Target Distribution Matrix */}
-      <section
-        className="shrink-0 border-b px-6 py-3"
-        style={{
-          backgroundColor: 'var(--bg-canvas)',
-          borderColor: 'var(--border-subtle)',
-        }}
-        aria-label="Target distribution matrix"
-      >
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-[13px] font-medium" style={{ color: 'var(--text-secondary)' }}>
-            Target distribution
+      {/* Linked into: one switch per agent, in the agent's hue */}
+      <section className="shrink-0 border-y" style={{ borderColor: 'var(--border-subtle)' }} aria-label={t('list.linkedInto')}>
+        <div className="flex items-center justify-between px-5 pt-3 pb-1.5">
+          <span className="text-[11px] font-semibold" style={{ color: 'var(--text-muted)' }}>
+            {t('list.linkedInto')}
           </span>
-          <span className="tabular-nums text-[13px]" style={{ color: 'var(--text-muted)' }}>
-            {detail.projections.length} active
+          <span className="tabular-nums text-[11px]" style={{ color: 'var(--text-muted)' }}>
+            {t('detail.active', { count: detail.projections.length })}
           </span>
         </div>
-
-        <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 xl:grid-cols-3">
-          {agents.map((agent) => {
-            const proj = agentProjMap.get(agent.id)
-            const active = Boolean(proj)
-            const busy = busyKeys.has(`${detail.id}:${agent.id}`)
-            const st = statusPillInfo(proj)
-            return (
-              <div
+        <div className="max-h-[300px] overflow-y-auto pb-2">
+          {[...agents]
+            .sort((a, b) => {
+              const ia = BUILTIN_AGENT_ORDER.indexOf(a.id)
+              const ib = BUILTIN_AGENT_ORDER.indexOf(b.id)
+              return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+            })
+            .map((agent) => (
+              <TargetRow
                 key={agent.id}
-                className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
-                }}
-              >
-                <div className="min-w-0">
-                  <div
-                    className="truncate text-[13px] font-medium"
-                    style={{ color: 'var(--text-primary)' }}
-                  >
-                    {agent.display_name}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span
-                    className="rounded px-1.5 py-0.5 text-[13px] leading-none font-medium"
-                    style={{ backgroundColor: st.bg, color: st.fg }}
-                    title={proj?.status_message || proj?.target_path}
-                  >
-                    {st.label}
-                  </span>
-                  <Switch.Root
-                    checked={active}
-                    disabled={busy}
-                    onCheckedChange={(checked) => onToggleAgent(detail.id, agent, checked)}
-                    aria-label={`Toggle ${agent.display_name}`}
-                    className="relative inline-flex h-[18px] w-[32px] shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 disabled:opacity-50"
-                    style={{
-                      backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border-strong)',
-                    }}
-                  >
-                    <Switch.Thumb
-                      className="block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-150"
-                      style={{
-                        transform: active ? 'translateX(15px)' : 'translateX(1px)',
-                      }}
-                    />
-                  </Switch.Root>
-                </div>
-              </div>
-            )
-          })}
-
-          {workspaces.map((ws) => {
-            const proj = wsProjMap.get(ws.path)
-            const active = Boolean(proj)
-            const busy = busyKeys.has(`${detail.id}:${ws.path}`)
-            const st = statusPillInfo(proj)
-            return (
-              <div
-                key={ws.path}
-                className="flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5"
-                style={{
-                  backgroundColor: 'var(--bg-surface)',
-                  borderColor: active ? 'var(--border-strong)' : 'var(--border-subtle)',
-                }}
-              >
-                <div className="min-w-0">
-                  <div
-                    className="truncate text-[13px] font-medium"
-                    style={{ color: 'var(--text-primary)' }}
-                    title={ws.path}
-                  >
-                    {ws.name}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span
-                    className="rounded px-1.5 py-0.5 text-[13px] leading-none font-medium"
-                    style={{ backgroundColor: st.bg, color: st.fg }}
-                  >
-                    {st.label}
-                  </span>
-                  <Switch.Root
-                    checked={active}
-                    disabled={busy}
-                    onCheckedChange={(checked) => onToggleWorkspace(detail.id, ws, checked)}
-                    aria-label={`Toggle workspace ${ws.name}`}
-                    className="relative inline-flex h-[18px] w-[32px] shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-150 disabled:opacity-50"
-                    style={{
-                      backgroundColor: active ? 'var(--accent)' : 'var(--bg-subtle)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border-strong)',
-                    }}
-                  >
-                    <Switch.Thumb
-                      className="block h-3.5 w-3.5 rounded-full bg-white shadow-xs transition-transform duration-150"
-                      style={{
-                        transform: active ? 'translateX(15px)' : 'translateX(1px)',
-                      }}
-                    />
-                  </Switch.Root>
-                </div>
-              </div>
-            )
-          })}
+                icon={<AgentMark id={agent.id} displayName={agent.display_name} size={20} />}
+                label={agent.display_name}
+                hue={agentHue(agent.id)}
+                proj={agentProjMap.get(agent.id)}
+                busy={busyKeys.has(`${detail.id}:${agent.id}`)}
+                onToggle={(checked) => onToggleAgent(detail.id, agent, checked)}
+              />
+            ))}
+          {workspaces.map((ws) => (
+            <TargetRow
+              key={ws.path}
+              icon={
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-[5px]"
+                  style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' }}
+                >
+                  <FolderOpen className="h-3 w-3" />
+                </span>
+              }
+              label={ws.name}
+              title={ws.path}
+              hue="var(--accent)"
+              proj={wsProjMap.get(ws.path)}
+              busy={busyKeys.has(`${detail.id}:${ws.path}`)}
+              onToggle={(checked) => onToggleWorkspace(detail.id, ws, checked)}
+            />
+          ))}
         </div>
       </section>
 
@@ -350,9 +264,9 @@ export function SkillDetailPane({
         >
           {(
             [
-              { id: 'overview', label: 'Overview' },
-              { id: 'files', label: `Files (${countFiles(detail.files)})` },
-              { id: 'actions', label: 'Actions' },
+              { id: 'overview', label: t('detail.overview') },
+              { id: 'files', label: t('detail.files', { count: countFiles(detail.files) }) },
+              { id: 'actions', label: t('palette.actions') },
             ] as const
           ).map((tab) => {
             const active = activeTab === tab.id
@@ -384,31 +298,31 @@ export function SkillDetailPane({
             className="mb-5 grid grid-cols-2 gap-x-6 gap-y-2 border-b pb-4 text-[13px] sm:grid-cols-3"
             style={{ borderColor: 'var(--border-subtle)' }}
           >
-            <MetaField label="Identifier" value={detail.id} mono />
-            <MetaField label="Source" value={detail.source_type} />
-            <MetaField label="Version" value={detail.version || 'Unversioned'} />
-            {detail.license && <MetaField label="License" value={detail.license} />}
-            {detail.author && <MetaField label="Author" value={detail.author} />}
+            <MetaField label={t('detail.identifier')} value={detail.id} mono />
+            <MetaField label={t('list.colSource')} value={t(`source.${detail.source_type}`)} />
+            <MetaField label={t('detail.version')} value={detail.version || t('detail.unversioned')} />
+            {detail.license && <MetaField label={t('detail.license')} value={detail.license} />}
+            {detail.author && <MetaField label={t('detail.author')} value={detail.author} />}
             {detail.frontmatter.allowed_tools && (
-              <MetaField label="Allowed tools" value={detail.frontmatter.allowed_tools} mono />
+              <MetaField label={t('detail.allowedTools')} value={detail.frontmatter.allowed_tools} mono />
             )}
             <div className="col-span-2 sm:col-span-3">
               <dt className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                Directory
+                {t('detail.directory')}
               </dt>
               <dd className="mt-0.5 flex items-center gap-2">
                 <code
                   className="font-mono-code truncate text-[13px]"
                   style={{ color: 'var(--text-primary)' }}
                 >
-                  {detail.skill_dir}
+                  {displayPath(detail.skill_dir)}
                 </code>
                 <button
                   type="button"
                   onClick={copyDirPath}
                   className="shrink-0 rounded p-1 transition-colors duration-150 hover:opacity-80"
                   style={{ color: 'var(--text-muted)' }}
-                  title="Copy path"
+                  title={t('detail.copyPath')}
                 >
                   {copiedPath ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
@@ -426,7 +340,7 @@ export function SkillDetailPane({
               }}
             >
               <div className="text-[13px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                Frontmatter checks ({detail.issues.length})
+                {t('detail.checks', { count: detail.issues.length })}
               </div>
               {detail.issues.map((iss, idx) => (
                 <div key={`${iss.code}-${idx}`} className="flex items-start gap-2 text-[13px]">
@@ -455,15 +369,15 @@ export function SkillDetailPane({
             />
           ) : (
             <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              No markdown instructions found after frontmatter.
+              {t('detail.noMarkdown')}
             </p>
           )}
         </Tabs.Content>
 
         {/* Files Tab */}
-        <Tabs.Content value="files" className="flex min-h-0 flex-1 overflow-hidden">
+        <Tabs.Content value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div
-            className="w-[220px] shrink-0 overflow-y-auto border-r p-2.5"
+            className="max-h-[38%] shrink-0 overflow-y-auto border-b p-2.5"
             style={{
               backgroundColor: 'var(--bg-canvas)',
               borderColor: 'var(--border-subtle)',
@@ -495,11 +409,11 @@ export function SkillDetailPane({
             >
               {fileLoading ? (
                 <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                  Loading file...
+                  {t('detail.loadingFile')}
                 </p>
               ) : fileContent?.is_binary ? (
                 <p className="text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                  Binary file preview is not shown. Reveal in file manager to inspect it.
+                  {t('detail.binary')}
                 </p>
               ) : (
                 <pre className="font-mono-code m-0 text-[13px] leading-[1.6]">
@@ -514,22 +428,22 @@ export function SkillDetailPane({
         <Tabs.Content value="actions" className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           <div className="max-w-[540px] divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
             <ActionRow
-              title="Open in editor"
-              description="Launch your default code editor on this skill directory."
-              buttonLabel="Open editor"
+              title={t('detail.openEditor')}
+              description={t('detail.openEditorDesc')}
+              buttonLabel={t('detail.openEditorBtn')}
               onClick={() => onOpenEditor(detail.skill_dir)}
             />
             <ActionRow
-              title="Reveal in file manager"
-              description="Show the backing skill folder in Finder, Explorer, or file browser."
-              buttonLabel="Reveal folder"
+              title={t('detail.revealTitle')}
+              description={t('detail.revealDesc')}
+              buttonLabel={t('detail.revealBtn')}
               onClick={() => onRevealFinder(detail.skill_dir)}
             />
             {detail.source_type === 'git' && detail.source_url && (
               <ActionRow
-                title="Pull latest upstream revision"
-                description={`Re-fetch ${detail.source_url} and sync any copy projections.`}
-                buttonLabel={busyKeys.has(`update:${detail.id}`) ? 'Updating...' : 'Update skill'}
+                title={t('detail.pullTitle')}
+                description={t('detail.pullDesc', { url: detail.source_url })}
+                buttonLabel={busyKeys.has(`update:${detail.id}`) ? t('detail.updating') : t('detail.updateSkill')}
                 disabled={busyKeys.has(`update:${detail.id}`)}
                 icon={<RefreshCw className="h-3.5 w-3.5" />}
                 onClick={() => onUpdateSkill(detail.id)}
@@ -538,12 +452,12 @@ export function SkillDetailPane({
             <div className="flex items-center justify-between gap-4 py-4">
               <div>
                 <div className="text-[14px] font-medium" style={{ color: 'var(--text-primary)' }}>
-                  Remove from SkillX
+                  {t('detail.removeTitle')}
                 </div>
                 <p className="mt-0.5 text-[13px]" style={{ color: 'var(--text-muted)' }}>
                   {detail.source_type === 'local-tracked'
-                    ? 'Removes projections and manifest tracking. Original files stay untouched.'
-                    : 'Unlinks all targets and removes this skill from the canonical store.'}
+                    ? t('detail.removeTracked')
+                    : t('detail.removeStore')}
                 </p>
               </div>
               {confirmRemove ? (
@@ -554,16 +468,16 @@ export function SkillDetailPane({
                     className="rounded-md border px-2.5 py-1.5 text-[13px] font-medium transition-colors duration-150"
                     style={{ borderColor: 'var(--border-strong)', color: 'var(--text-secondary)' }}
                   >
-                    Cancel
+                    {t('common.cancel')}
                   </button>
                   <button
                     type="button"
                     onClick={() => onRemoveSkill(detail.id)}
-                    className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150"
+                    className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium text-[var(--on-accent)] transition-colors duration-150"
                     style={{ backgroundColor: 'var(--status-err)' }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Confirm remove</span>
+                    <span>{t('detail.confirmRemove')}</span>
                   </button>
                 </div>
               ) : (
@@ -577,14 +491,14 @@ export function SkillDetailPane({
                   }}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Uninstall</span>
+                  <span>{t('detail.uninstall')}</span>
                 </button>
               )}
             </div>
           </div>
         </Tabs.Content>
       </Tabs.Root>
-    </main>
+    </aside>
   )
 }
 
@@ -752,4 +666,59 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function TargetRow({
+  icon,
+  label,
+  title,
+  hue,
+  proj,
+  busy,
+  onToggle,
+}: {
+  icon: React.ReactNode
+  label: string
+  title?: string
+  hue: string
+  proj?: ProjectionView
+  busy: boolean
+  onToggle: (checked: boolean) => void
+}) {
+  const active = Boolean(proj)
+  const { t } = useT()
+  const st = statusPillInfo(t, proj)
+  return (
+    <div className="flex h-9 items-center gap-2.5 px-5" title={title}>
+      {icon}
+      <span className="min-w-0 flex-1 truncate text-[13px]" style={{ color: 'var(--text-primary)' }}>
+        {label}
+      </span>
+      {active && (
+        <span
+          className="text-[11px] font-medium"
+          style={{ color: st.fg === 'var(--status-ok)' ? 'var(--text-muted)' : st.fg }}
+          title={proj?.status_message || proj?.target_path}
+        >
+          {st.label}
+        </span>
+      )}
+      <Switch.Root
+        checked={active}
+        disabled={busy}
+        onCheckedChange={onToggle}
+        aria-label={t(active ? 'list.unlinkFrom' : 'list.linkInto', { agent: label })}
+        className="relative inline-flex h-[18px] w-[30px] shrink-0 cursor-default items-center rounded-full transition-colors duration-150 disabled:opacity-50"
+        style={{ backgroundColor: active ? hue : 'var(--border-strong)' }}
+      >
+        <Switch.Thumb
+          className="block h-[14px] w-[14px] rounded-full bg-white transition-transform duration-150"
+          style={{
+            transform: active ? 'translateX(14px)' : 'translateX(2px)',
+            boxShadow: '0 1px 2px rgba(0,0,0,0.25)',
+          }}
+        />
+      </Switch.Root>
+    </div>
+  )
 }

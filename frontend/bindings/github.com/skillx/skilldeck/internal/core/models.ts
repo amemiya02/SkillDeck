@@ -115,12 +115,16 @@ export class AddResult {
  */
 export class AdoptAllResult {
     "adopted": SkillView[];
+    "merged": MergeResult[];
     "skipped": AdoptSkip[];
 
     /** Creates a new AdoptAllResult instance. */
     constructor($$source: Partial<AdoptAllResult> = {}) {
         if (!("adopted" in $$source)) {
             this["adopted"] = [];
+        }
+        if (!("merged" in $$source)) {
+            this["merged"] = [];
         }
         if (!("skipped" in $$source)) {
             this["skipped"] = [];
@@ -135,12 +139,16 @@ export class AdoptAllResult {
     static createFrom($$source: any = {}): AdoptAllResult {
         const $$createField0_0 = $$createType3;
         const $$createField1_0 = $$createType5;
+        const $$createField2_0 = $$createType7;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("adopted" in $$parsedSource) {
             $$parsedSource["adopted"] = $$createField0_0($$parsedSource["adopted"]);
         }
+        if ("merged" in $$parsedSource) {
+            $$parsedSource["merged"] = $$createField1_0($$parsedSource["merged"]);
+        }
         if ("skipped" in $$parsedSource) {
-            $$parsedSource["skipped"] = $$createField1_0($$parsedSource["skipped"]);
+            $$parsedSource["skipped"] = $$createField2_0($$parsedSource["skipped"]);
         }
         return new AdoptAllResult($$parsedSource as Partial<AdoptAllResult>);
     }
@@ -275,7 +283,7 @@ export class FileNode {
      * Creates a new FileNode instance from a string or object.
      */
     static createFrom($$source: any = {}): FileNode {
-        const $$createField4_0 = $$createType7;
+        const $$createField4_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("children" in $$parsedSource) {
             $$parsedSource["children"] = $$createField4_0($$parsedSource["children"]);
@@ -361,6 +369,42 @@ export class ListFilter {
     static createFrom($$source: any = {}): ListFilter {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ListFilter($$parsedSource as Partial<ListFilter>);
+    }
+}
+
+/**
+ * MergeResult reports a duplicate copy replaced by a link to its managed skill.
+ */
+export class MergeResult {
+    "skill": SkillView;
+    "path": string;
+    "backup_path": string;
+
+    /** Creates a new MergeResult instance. */
+    constructor($$source: Partial<MergeResult> = {}) {
+        if (!("skill" in $$source)) {
+            this["skill"] = (new SkillView());
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+        if (!("backup_path" in $$source)) {
+            this["backup_path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MergeResult instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MergeResult {
+        const $$createField0_0 = $$createType2;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("skill" in $$parsedSource) {
+            $$parsedSource["skill"] = $$createField0_0($$parsedSource["skill"]);
+        }
+        return new MergeResult($$parsedSource as Partial<MergeResult>);
     }
 }
 
@@ -510,8 +554,8 @@ export class SettingsView {
      * Creates a new SettingsView instance from a string or object.
      */
     static createFrom($$source: any = {}): SettingsView {
-        const $$createField4_0 = $$createType8;
-        const $$createField5_0 = $$createType10;
+        const $$createField4_0 = $$createType10;
+        const $$createField5_0 = $$createType12;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("settings" in $$parsedSource) {
             $$parsedSource["settings"] = $$createField4_0($$parsedSource["settings"]);
@@ -615,10 +659,10 @@ export class SkillDetail {
      */
     static createFrom($$source: any = {}): SkillDetail {
         const $$createField12_0 = $$createType0;
-        const $$createField16_0 = $$createType12;
-        const $$createField20_0 = $$createType13;
-        const $$createField23_0 = $$createType15;
-        const $$createField24_0 = $$createType7;
+        const $$createField16_0 = $$createType14;
+        const $$createField20_0 = $$createType15;
+        const $$createField23_0 = $$createType17;
+        const $$createField24_0 = $$createType9;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField12_0($$parsedSource["tags"]);
@@ -751,7 +795,7 @@ export class SkillView {
      */
     static createFrom($$source: any = {}): SkillView {
         const $$createField12_0 = $$createType0;
-        const $$createField16_0 = $$createType12;
+        const $$createField16_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField12_0($$parsedSource["tags"]);
@@ -860,15 +904,17 @@ const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = fetcher$0.SourceSpec.createFrom;
 const $$createType2 = SkillView.createFrom;
 const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = AdoptSkip.createFrom;
+const $$createType4 = MergeResult.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = FileNode.createFrom;
+const $$createType6 = AdoptSkip.createFrom;
 const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = store$0.Settings.createFrom;
-const $$createType9 = store$0.CustomAgentConfig.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = ProjectionView.createFrom;
+const $$createType8 = FileNode.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = store$0.Settings.createFrom;
+const $$createType11 = store$0.CustomAgentConfig.createFrom;
 const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = parser$0.Frontmatter.createFrom;
-const $$createType14 = parser$0.ValidationIssue.createFrom;
-const $$createType15 = $Create.Array($$createType14);
+const $$createType13 = ProjectionView.createFrom;
+const $$createType14 = $Create.Array($$createType13);
+const $$createType15 = parser$0.Frontmatter.createFrom;
+const $$createType16 = parser$0.ValidationIssue.createFrom;
+const $$createType17 = $Create.Array($$createType16);

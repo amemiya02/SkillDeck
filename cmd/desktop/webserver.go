@@ -232,6 +232,53 @@ func newWebHandler(svc *SkillService, broker *eventBroker) http.Handler {
 		writeJSON(w, http.StatusOK, res)
 	})
 
+	mux.HandleFunc("GET /api/version", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, map[string]string{"version": svc.AppVersion()})
+	})
+
+	mux.HandleFunc("GET /api/app-update", func(w http.ResponseWriter, r *http.Request) {
+		info, err := svc.CheckForUpdate()
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, info)
+	})
+
+	mux.HandleFunc("POST /api/app-update", func(w http.ResponseWriter, r *http.Request) {
+		info, err := svc.InstallUpdate()
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, info)
+	})
+
+	mux.HandleFunc("POST /api/restart", func(w http.ResponseWriter, r *http.Request) {
+		if err := svc.RestartApp(); err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	})
+
+	mux.HandleFunc("POST /api/merge", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Path  string `json:"path"`
+			Force bool   `json:"force"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			writeErr(w, err)
+			return
+		}
+		res, err := svc.MergeDuplicate(body.Path, body.Force)
+		if err != nil {
+			writeErr(w, err)
+			return
+		}
+		writeJSON(w, http.StatusOK, res)
+	})
+
 	mux.HandleFunc("POST /api/track", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			Path        string `json:"path"`
@@ -404,7 +451,7 @@ func newWebHandler(svc *SkillService, broker *eventBroker) http.Handler {
 	mux.HandleFunc("/wails/custom.js", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("// SkillX web server mode\n"))
+		_, _ = w.Write([]byte("// SkillDeck web server mode\n"))
 	})
 
 	// Serve embedded SPA assets with fallback to index.html (injecting web-mode marker).
@@ -413,7 +460,7 @@ func newWebHandler(svc *SkillService, broker *eventBroker) http.Handler {
 	webIndexHTML := strings.Replace(
 		string(indexRaw),
 		"</head>",
-		`<meta name="skillx-mode" content="web" /></head>`,
+		`<meta name="skilldeck-mode" content="web" /></head>`,
 		1,
 	)
 	fileServer := http.FileServer(http.FS(distFS))
@@ -447,7 +494,7 @@ func runWebServer(ctx context.Context, addr string, svc *SkillService, broker *e
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
-	fmt.Printf("SkillX web workbench listening at http://%s\n", ln.Addr().String())
+	fmt.Printf("SkillDeck web workbench listening at http://%s\n", ln.Addr().String())
 	go func() {
 		<-ctx.Done()
 		shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

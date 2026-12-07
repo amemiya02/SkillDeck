@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"time"
 
 	"github.com/skillx/skilldeck/internal/core"
 	"github.com/skillx/skilldeck/internal/core/discovery"
@@ -16,6 +17,7 @@ import (
 	"github.com/skillx/skilldeck/internal/core/fetcher"
 	"github.com/skillx/skilldeck/internal/core/store"
 	"github.com/skillx/skilldeck/internal/metaskill"
+	"github.com/skillx/skilldeck/internal/updater"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -214,6 +216,55 @@ func (s *SkillService) AdoptAll(preferCopy, allowRename bool) (*core.AdoptAllRes
 		return nil, err
 	}
 	s.notify("adopt-all")
+	return res, nil
+}
+
+// AppVersion returns the running desktop build version.
+func (s *SkillService) AppVersion() string {
+	return Version
+}
+
+// CheckForUpdate asks GitHub Releases whether a newer desktop build exists.
+func (s *SkillService) CheckForUpdate() (*updater.Info, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	return updater.New(Version).Check(ctx)
+}
+
+// InstallUpdate downloads, verifies and installs the latest build; call RestartApp to switch to it.
+func (s *SkillService) InstallUpdate() (*updater.Info, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	u := updater.New(Version)
+	info, err := u.Check(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := u.Install(ctx, info); err != nil {
+		return nil, err
+	}
+	return info, nil
+}
+
+// RestartApp relaunches the desktop app (used after InstallUpdate).
+func (s *SkillService) RestartApp() error {
+	if s.app == nil {
+		return errors.New("restart is only available in the desktop app; restart the server manually")
+	}
+	if err := updater.Restart(); err != nil {
+		return err
+	}
+	s.app.Quit()
+	return nil
+}
+
+// MergeDuplicate replaces a duplicate copy of a managed skill with a link; the copy is moved to backups.
+func (s *SkillService) MergeDuplicate(path string, force bool) (*core.MergeResult, error) {
+	res, err := s.mgr.Merge(path, force)
+	if err != nil {
+		return nil, err
+	}
+	s.notify("merge")
 	return res, nil
 }
 

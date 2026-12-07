@@ -1,3 +1,4 @@
+import { setHomeFromSkillDeckHome } from '@/lib/paths'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CommandPalette } from '@/components/CommandPalette'
 import { DoctorView } from '@/components/DoctorView'
@@ -10,6 +11,7 @@ import { SkillDetailPane } from '@/components/SkillDetailPane'
 import { SkillListPane } from '@/components/SkillListPane'
 import { WorkspacesView } from '@/components/WorkspacesView'
 import { api, fuzzyScore, isWailsDesktop } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import type {
   AgentView,
   CustomAgentConfig,
@@ -33,6 +35,7 @@ interface ToastMessage {
 const THEME_STORAGE_KEY = 'skillx-theme'
 
 export function App() {
+  const { t } = useT()
   const [snapshot, setSnapshot] = useState<WorkbenchSnapshot | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [section, setSection] = useState<NavSection>({ kind: 'all' })
@@ -85,6 +88,7 @@ export function App() {
   const refreshOverview = useCallback(async () => {
     try {
       const snap = await api.getOverview()
+      setHomeFromSkillDeckHome(snap.settings?.home_dir ?? '')
       setSnapshot(snap)
       setLoadError(null)
     } catch (err) {
@@ -254,10 +258,10 @@ export function App() {
       try {
         if (enable) {
           await api.linkSkill({ skillId, target: agent.id })
-          showToast(`Enabled ${skillId} on ${agent.display_name}`)
+          showToast(t('app.enabled', { skill: skillId, agent: agent.display_name }))
         } else {
           await api.unlinkSkill({ skillId, target: agent.id })
-          showToast(`Disabled ${skillId} on ${agent.display_name}`)
+          showToast(t('app.disabled', { skill: skillId, agent: agent.display_name }))
         }
         await refreshOverview()
       } catch (err) {
@@ -271,10 +275,10 @@ export function App() {
       try {
         if (enable) {
           await api.linkSkill({ skillId, target: ws.path })
-          showToast(`Linked ${skillId} into ${ws.name}`)
+          showToast(t('app.linkedWs', { skill: skillId, ws: ws.name }))
         } else {
           await api.unlinkSkill({ skillId, target: ws.path })
-          showToast(`Unlinked ${skillId} from ${ws.name}`)
+          showToast(t('app.unlinkedWs', { skill: skillId, ws: ws.name }))
         }
         await refreshOverview()
       } catch (err) {
@@ -295,7 +299,7 @@ export function App() {
       try {
         await api.updateSkill(skillId)
         await refreshOverview()
-        showToast(`Updated ${skillId}`)
+        showToast(t('app.updated', { skill: skillId }))
       } catch (err) {
         showToast(err instanceof Error ? err.message : String(err), 'error')
       }
@@ -305,19 +309,28 @@ export function App() {
   const handleRemoveSkill = async (skillId: string) => {
     try {
       await api.removeSkill(skillId)
-      showToast(`Removed ${skillId}`)
+      showToast(t('app.removed', { skill: skillId }))
       await refreshOverview()
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     }
   }
 
+  // Quiet startup update check; the Settings → Updates section does the install and restart.
+  const [updateAvailable, setUpdateAvailable] = useState('')
+  useEffect(() => {
+    api
+      .checkForUpdate()
+      .then((info) => info.available && setUpdateAvailable(info.latest))
+      .catch(() => {})
+  }, [])
+
   const handleAdopt = async (skill: DiscoveredSkill, allowRename = false) => {
     setViewBusy(true)
     try {
       const adopted = await api.adoptSkill(skill.path, '', false, allowRename)
       await refreshOverview()
-      showToast(`Adopted ${adopted.id} into canonical store`)
+      showToast(t('app.adopted', { skill: adopted.id }))
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -330,7 +343,20 @@ export function App() {
     try {
       const tracked = await api.trackSkill(skill.path, '', allowRename)
       await refreshOverview()
-      showToast(`Tracked ${tracked.id} in place`)
+      showToast(t('app.tracked', { skill: tracked.id }))
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : String(err), 'error')
+    } finally {
+      setViewBusy(false)
+    }
+  }
+
+  const handleMerge = async (path: string, force: boolean) => {
+    setViewBusy(true)
+    try {
+      const res = await api.mergeDuplicate(path, force)
+      await refreshOverview()
+      showToast(t('app.merged', { skill: res.skill.id, path: res.backup_path }))
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -343,7 +369,13 @@ export function App() {
     try {
       const res = await api.adoptAll(false, false)
       await refreshOverview()
-      showToast(`Adopted ${res.adopted.length} skill(s), skipped ${res.skipped.length}`)
+      showToast(
+        t('app.adoptedAll', {
+          adopted: res.adopted.length,
+          merged: res.merged?.length ?? 0,
+          skipped: res.skipped.length,
+        }),
+      )
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -356,7 +388,7 @@ export function App() {
     try {
       const rep = await api.fixDoctor(issueId)
       await refreshOverview()
-      showToast(`Repaired ${rep.fixed_count} issue(s)`)
+      showToast(t('app.repaired', { count: rep.fixed_count }))
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     } finally {
@@ -368,7 +400,7 @@ export function App() {
     try {
       await api.updateSettings(settings, customAgents)
       await refreshOverview()
-      showToast('Settings saved to manifest.toml')
+      showToast(t('app.settingsSaved'))
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
     }
@@ -380,8 +412,8 @@ export function App() {
       await refreshOverview()
       showToast(
         res.linked_targets.length > 0
-          ? `Installed skill-manager to ${res.linked_targets.join(', ')}`
-          : 'Installed skill-manager into canonical store',
+          ? t('app.metaLinked', { targets: res.linked_targets.join(', ') })
+          : t('app.metaStore'),
       )
     } catch (err) {
       showToast(err instanceof Error ? err.message : String(err), 'error')
@@ -394,17 +426,17 @@ export function App() {
   }
 
   const listPaneTitle = useMemo(() => {
-    if (!snapshot) return 'Skills'
+    if (!snapshot) return t('palette.skills')
     if (section.kind === 'agent') {
       return snapshot.agents.find((a) => a.id === section.agentId)?.display_name ?? section.agentId
     }
     if (section.kind === 'workspaces' && section.workspacePath) {
       return (
-        snapshot.workspaces.find((w) => w.path === section.workspacePath)?.name ?? 'Workspace'
+        snapshot.workspaces.find((w) => w.path === section.workspacePath)?.name ?? t('scat.workspace')
       )
     }
-    return 'All skills'
-  }, [snapshot, section])
+    return t('rail.allSkills')
+  }, [snapshot, section, t])
 
   if (!snapshot) {
     return (
@@ -414,7 +446,7 @@ export function App() {
       >
         <div className="text-center">
           <p className="text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
-            {loadError ? 'Unable to load SkillX backend' : 'Loading SkillX...'}
+            {loadError ? t('app.loadError') : t('app.loading')}
           </p>
           {loadError && (
             <p className="mt-1 text-[13px]" style={{ color: 'var(--status-err)' }}>
@@ -467,7 +499,7 @@ export function App() {
               color: 'var(--text-primary)',
             }}
           >
-            Drop skill folder or URL to inspect and install
+            {t('app.drop')}
           </div>
         </div>
       )}
@@ -489,7 +521,8 @@ export function App() {
         }}
         onOpenScaffold={() => setScaffoldOpen(true)}
         isMacDesktop={isWailsDesktop() && snapshot.platform === 'darwin'}
-      />
+        updateAvailable={updateAvailable}
+        />
 
       {/* Pane 2 + Pane 3 (or dedicated view) */}
       {isThreePaneSkillView && (
@@ -512,7 +545,19 @@ export function App() {
             }}
             onOpenScaffold={() => setScaffoldOpen(true)}
             searchInputRef={searchInputRef}
+            onNavigate={setSection}
+            pipeline={
+              section.kind === 'all'
+                ? {
+                    scattered: snapshot.scan.unmanaged.length,
+                    managed: snapshot.skills.length,
+                    linked: snapshot.skills.reduce((n, sk) => n + sk.projections.length, 0),
+                    doctor: doctorActionableCount,
+                  }
+                : undefined
+            }
           />
+          {filteredSkills.length > 0 && (
           <SkillDetailPane
             detail={detail}
             loading={detailLoading}
@@ -531,19 +576,21 @@ export function App() {
             }
             onToast={showToast}
           />
+          )}
         </>
       )}
 
       {section.kind === 'scattered' && (
         <ScatteredView
           scan={snapshot.scan}
+          agents={snapshot.agents}
           busy={viewBusy}
           onRescan={async () => {
             setViewBusy(true)
             try {
               await api.scanScattered()
               await refreshOverview()
-              showToast('Completed scattered skill scan')
+              showToast(t('app.scanDone'))
             } finally {
               setViewBusy(false)
             }
@@ -551,6 +598,7 @@ export function App() {
           onAdopt={handleAdopt}
           onTrack={handleTrack}
           onAdoptAll={handleAdoptAll}
+          onMerge={(skill, force) => void handleMerge(skill.path, force)}
         />
       )}
 
@@ -562,13 +610,14 @@ export function App() {
             setViewBusy(true)
             try {
               await refreshOverview()
-              showToast('Health check refreshed')
+              showToast(t('app.healthRefreshed'))
             } finally {
               setViewBusy(false)
             }
           }}
           onFixAll={() => void handleDoctorFix('')}
           onFixOne={(id) => void handleDoctorFix(id)}
+          onMerge={(path, force) => void handleMerge(path, force)}
         />
       )}
 
@@ -579,7 +628,7 @@ export function App() {
             try {
               await api.addWorkspace(path, name)
               await refreshOverview()
-              showToast('Workspace registered')
+              showToast(t('app.wsAdded'))
             } catch (err) {
               showToast(err instanceof Error ? err.message : String(err), 'error')
             }
@@ -588,7 +637,7 @@ export function App() {
             try {
               await api.removeWorkspace(path)
               await refreshOverview()
-              showToast('Workspace unregistered')
+              showToast(t('app.wsRemoved'))
             } catch (err) {
               showToast(err instanceof Error ? err.message : String(err), 'error')
             }
@@ -638,7 +687,7 @@ export function App() {
         onOpenChange={setInstallOpen}
         onInstalled={async (count) => {
           await refreshOverview()
-          showToast(`Installed ${count} skill(s)`)
+          showToast(t('app.installed', { count }))
         }}
         onError={(msg) => showToast(msg, 'error')}
       />
@@ -651,7 +700,7 @@ export function App() {
           await refreshOverview()
           setSection({ kind: 'all' })
           setSelectedSkillId(skillId)
-          showToast(`Created skill ${skillId}`)
+          showToast(t('app.created', { skill: skillId }))
         }}
       />
 

@@ -3,6 +3,7 @@ package discovery
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/skillx/skilldeck/internal/adapters"
@@ -156,3 +157,65 @@ func TestTrackInPlaceLeavesFilesUntouched(t *testing.T) {
 		t.Fatalf("tracked-in-place skill should not copy into canonical store")
 	}
 }
+
+func TestMergeReplacesDuplicatesWithLinksAndBacksUp(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	userHome := filepath.Join(root, "home")
+	st, err := store.New(filepath.Join(root, "skilldeck"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := adapters.NewRegistry(userHome, nil, adapters.WithLookupPath(nil))
+
+	// Adopt the Claude copy, then leave identical and edited copies in Cursor and Codex.
+	claude := filepath.Join(userHome, ".claude", "skills", "pdf")
+	writeSkill(t, claude, "pdf", "Read PDFs")
+	if _, err := Adopt(st, reg, claude, AdoptOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	same := filepath.Join(userHome, ".cursor", "skills", "pdf")
+	writeSkill(t, same, "pdf", "Read PDFs")
+	edited := filepath.Join(userHome, ".codex", "skills", "pdf")
+	writeSkill(t, edited, "pdf", "Read PDFs, locally edited")
+
+	res, err := Scan(st, reg, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dup := map[string]bool{}
+	for _, u := range res.Unmanaged {
+		dup[u.Path] = u.Duplicate
+	}
+	if !dup[same] || dup[edited] {
+		t.Fatalf("duplicate flags wrong: %v", dup)
+	}
+
+	mr, err := Merge(st, reg, same, MergeOptions{})
+	if err != nil {
+		t.Fatalf("merge identical: %v", err)
+	}
+	if isLink, target := linker.ReadLinkTarget(same); !isLink || target != st.CanonicalSkillDir("pdf") {
+		t.Fatalf("expected link to store, got link=%v target=%s", isLink, target)
+	}
+	if _, err := os.Stat(filepath.Join(mr.BackupPath, "SKILL.md")); err != nil {
+		t.Fatalf("backup missing: %v", err)
+	}
+	if len(mr.Skill.Projections) != 2 {
+		t.Fatalf("expected 2 projections, got %+v", mr.Skill.Projections)
+	}
+
+	if _, err := Merge(st, reg, edited, MergeOptions{}); !linker.IsConflict(err) {
+		t.Fatalf("differing copy must be refused without force, got %v", err)
+	}
+	mr, err = Merge(st, reg, edited, MergeOptions{Force: true})
+	if err != nil {
+		t.Fatalf("forced merge: %v", err)
+	}
+	b, _ := os.ReadFile(filepath.Join(mr.BackupPath, "SKILL.md"))
+	if !bytesContains(b, "locally edited") {
+		t.Fatal("edited copy was not preserved in backup")
+	}
+}
+
+func bytesContains(b []byte, s string) bool { return len(b) > 0 && strings.Contains(string(b), s) }

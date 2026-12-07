@@ -166,7 +166,7 @@ func classifyError(err error) (int, string) {
 func buildRootCmd(app *appContext) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "sd",
-		Short:         "SkillX / SkillDeck — cross-platform Agent Skill Manager",
+		Short:         "SkillDeck — cross-platform Agent Skill Manager",
 		Long:          "Deterministic CLI & MCP server for managing AI agent skills across Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and project workspaces.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
@@ -182,6 +182,7 @@ func buildRootCmd(app *appContext) *cobra.Command {
 		newInspectCmd(app),
 		newAddCmd(app),
 		newAdoptCmd(app),
+		newMergeCmd(app),
 		newTrackCmd(app),
 		newLinkCmd(app),
 		newUnlinkCmd(app),

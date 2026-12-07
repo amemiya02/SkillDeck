@@ -9,6 +9,8 @@ import type {
   CustomAgentConfig,
   DoctorReport,
   InstallMetaResult,
+  MergeResult,
+  UpdateInfo,
   ProjectionView,
   ScanResult,
   Settings,
@@ -33,7 +35,7 @@ declare global {
 
 export function isWailsDesktop(): boolean {
   if (typeof window === 'undefined') return false
-  const modeMeta = document.querySelector('meta[name="skillx-mode"]')?.getAttribute('content')
+  const modeMeta = document.querySelector('meta[name="skilldeck-mode"]')?.getAttribute('content')
   if (modeMeta === 'web') return false
   if (window.location.protocol === 'wails:') return true
   if (
@@ -251,6 +253,33 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ prefer_copy: preferCopy, allow_rename: allowRename }),
     })
+  },
+
+  async mergeDuplicate(path: string, force = false): Promise<MergeResult> {
+    if (isWailsDesktop()) {
+      return asPlain<MergeResult>(await SkillService.MergeDuplicate(path, force))
+    }
+    return httpJSON<MergeResult>('/api/merge', { method: 'POST', body: JSON.stringify({ path, force }) })
+  },
+
+  async appVersion(): Promise<string> {
+    if (isWailsDesktop()) return SkillService.AppVersion()
+    return (await httpJSON<{ version: string }>('/api/version')).version
+  },
+
+  async checkForUpdate(): Promise<UpdateInfo> {
+    if (isWailsDesktop()) return asPlain<UpdateInfo>(await SkillService.CheckForUpdate())
+    return httpJSON<UpdateInfo>('/api/app-update')
+  },
+
+  async installUpdate(): Promise<UpdateInfo> {
+    if (isWailsDesktop()) return asPlain<UpdateInfo>(await SkillService.InstallUpdate())
+    return httpJSON<UpdateInfo>('/api/app-update', { method: 'POST' })
+  },
+
+  async restartApp(): Promise<void> {
+    if (isWailsDesktop()) return SkillService.RestartApp()
+    await httpJSON('/api/restart', { method: 'POST' })
   },
 
   async trackSkill(path: string, skillId = '', allowRename = false): Promise<SkillView> {

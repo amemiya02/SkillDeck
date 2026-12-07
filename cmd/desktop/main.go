@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"flag"
 	"fmt"
 	"log"
@@ -16,13 +17,21 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
+// appIcon is rendered from appicon.svg (qlmanage -t -s 1024 appicon.svg); it drives the Dock icon.
+//
+//go:embed appicon.png
+var appIcon []byte
+
+// Version is set via -ldflags "-X main.Version=..." by the release workflow; the updater compares against it.
+var Version = "0.1.0-dev"
+
 func main() {
 	var (
 		webMode bool
 		addr    string
 		homeDir string
 	)
-	flag.BoolVar(&webMode, "web", false, "Run SkillX as a local HTTP web server instead of a native desktop window")
+	flag.BoolVar(&webMode, "web", false, "Run SkillDeck as a local HTTP web server instead of a native desktop window")
 	flag.StringVar(&addr, "addr", "127.0.0.1:47321", "HTTP listen address when running with --web")
 	flag.StringVar(&homeDir, "home", "", "Override SkillDeck home directory (default $SKILLDECK_HOME or ~/.skilldeck)")
 	flag.Parse()
@@ -55,8 +64,9 @@ func main() {
 
 	var watcher *ManifestWatcher
 	app := application.New(application.Options{
-		Name:        "SkillX",
+		Name:        "SkillDeck",
 		Description: "Cross-platform Agent Skill Manager (SkillDeck)",
+		Icon:        appIcon,
 		Services: []application.Service{
 			application.NewService(svc),
 		},
@@ -88,10 +98,10 @@ func main() {
 	}
 
 	win := app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title:          "SkillX",
-		Width:          1280,
-		Height:         820,
-		MinWidth:       960,
+		Title:          "SkillDeck",
+		Width:          1440,
+		Height:         900,
+		MinWidth:       1040,
 		MinHeight:      620,
 		EnableFileDrop: true,
 		Mac: application.MacWindow{
@@ -115,6 +125,6 @@ func main() {
 	})
 
 	if err := app.Run(); err != nil {
-		log.Fatalf("run SkillX desktop app: %v", err)
+		log.Fatalf("run SkillDeck desktop app: %v", err)
 	}
 }

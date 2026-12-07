@@ -24,6 +24,12 @@ export class DiscoveredSkill {
     "link_target"?: string;
     "has_conflict": boolean;
     "conflict_with_skill"?: string;
+
+    /**
+     * Duplicate is true when the directory is byte-identical to the managed skill it conflicts with,
+     * so Merge can replace it with a link without losing anything.
+     */
+    "duplicate": boolean;
     "issues": parser$0.ValidationIssue[];
 
     /** Creates a new DiscoveredSkill instance. */
@@ -46,6 +52,9 @@ export class DiscoveredSkill {
         if (!("has_conflict" in $$source)) {
             this["has_conflict"] = false;
         }
+        if (!("duplicate" in $$source)) {
+            this["duplicate"] = false;
+        }
         if (!("issues" in $$source)) {
             this["issues"] = [];
         }
@@ -57,10 +66,10 @@ export class DiscoveredSkill {
      * Creates a new DiscoveredSkill instance from a string or object.
      */
     static createFrom($$source: any = {}): DiscoveredSkill {
-        const $$createField11_0 = $$createType1;
+        const $$createField12_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("issues" in $$parsedSource) {
-            $$parsedSource["issues"] = $$createField11_0($$parsedSource["issues"]);
+            $$parsedSource["issues"] = $$createField12_0($$parsedSource["issues"]);
         }
         return new DiscoveredSkill($$parsedSource as Partial<DiscoveredSkill>);
     }

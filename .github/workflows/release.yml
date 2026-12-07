@@ -1,0 +1,98 @@
+name: Release
+
+# Push a tag like v0.2.0. GoReleaser drafts the release with the `sd` CLI archives, each desktop
+# job uploads skilldeck-desktop_<version>_<os>_<arch>.{tar.gz,zip} plus a .sha256 file (the contract
+# internal/updater expects), and the last job publishes the release so in-app updates can see it.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  cli:
+    name: CLI (GoReleaser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  desktop:
+    name: Desktop (${{ matrix.goos }}/${{ matrix.goarch }})
+    needs: cli
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-latest, goos: darwin, goarch: arm64 }
+          - { runner: macos-latest, goos: darwin, goarch: amd64 }
+          - { runner: windows-latest, goos: windows, goarch: amd64 }
+          - { runner: ubuntu-24.04, goos: linux, goarch: amd64 }
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Linux webview dependencies
+        if: matrix.goos == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Build frontend
+        run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: frontend
+      - name: Build and package
+        shell: bash
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "1"
+        run: |
+          VERSION="${TAG#v}"
+          LDFLAGS="-s -w -X main.Version=${VERSION}"
+          BIN=skilldeck-desktop
+          if [ "$GOOS" = windows ]; then BIN=skilldeck-desktop.exe; LDFLAGS="$LDFLAGS -H windowsgui"; fi
+          mkdir -p out
+          go build -trimpath -ldflags "$LDFLAGS" -o "out/$BIN" ./cmd/desktop
+          NAME="skilldeck-desktop_${VERSION}_${GOOS}_${GOARCH}"
+          if [ "$GOOS" = windows ]; then
+            (cd out && 7z a "../$NAME.zip" "$BIN" >/dev/null)
+            ASSET="$NAME.zip"
+          else
+            tar -C out -czf "$NAME.tar.gz" "$BIN"
+            ASSET="$NAME.tar.gz"
+          fi
+          if command -v sha256sum >/dev/null; then sha256sum "$ASSET" > "$ASSET.sha256"; else shasum -a 256 "$ASSET" > "$ASSET.sha256"; fi
+          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+
+  publish:
+    name: Publish release
+    needs: desktop
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft=false

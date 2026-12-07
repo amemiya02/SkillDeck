@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FolderKanban, FolderOpen, FolderPlus, Trash2 } from 'lucide-react'
 import { api, isWailsDesktop } from '@/lib/api'
+import { useT } from '@/lib/i18n'
 import type { WorkspaceView } from '@/lib/types'
 
 interface WorkspacesViewProps {
@@ -18,6 +19,7 @@ export function WorkspacesView({
   onInspectWorkspace,
   onReveal,
 }: WorkspacesViewProps) {
+  const { t } = useT()
   const [pathInput, setPathInput] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
@@ -34,7 +36,7 @@ export function WorkspacesView({
   }
 
   const handleBrowse = async () => {
-    const picked = await api.pickDirectory('Select project workspace directory')
+    const picked = await api.pickDirectory(t('ws.pick'))
     if (picked) {
       setSubmitting(true)
       try {
@@ -51,7 +53,7 @@ export function WorkspacesView({
       style={{ backgroundColor: 'var(--bg-surface)' }}
     >
       <header
-        className="wails-drag flex shrink-0 items-center justify-between gap-4 border-b px-6 pt-4 pb-3.5"
+        className="wails-drag flex shrink-0 items-center justify-between gap-4 min-h-[52px] border-b px-6 py-2.5"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
         <div>
@@ -59,11 +61,10 @@ export function WorkspacesView({
             className="text-[18px] font-semibold tracking-[-0.02em]"
             style={{ color: 'var(--text-primary)' }}
           >
-            Workspaces
+            {t('rail.workspaces')}
           </h1>
           <p className="mt-0.5 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
-            Register project repositories to discover local skills and project skills directly into
-            workspace agent directories.
+            {t('ws.subtitle')}
           </p>
         </div>
       </header>
@@ -74,7 +75,7 @@ export function WorkspacesView({
             type="text"
             value={pathInput}
             onChange={(e) => setPathInput(e.target.value)}
-            placeholder="/path/to/your/repository"
+            placeholder={t('ws.placeholder')}
             className="font-mono-code flex-1 rounded-md border px-3 py-1.5 text-[13px]"
             style={{
               backgroundColor: 'var(--bg-subtle)',
@@ -94,17 +95,17 @@ export function WorkspacesView({
               }}
             >
               <FolderOpen className="h-3.5 w-3.5" />
-              <span>Browse</span>
+              <span>{t('ws.browse')}</span>
             </button>
           )}
           <button
             type="submit"
             disabled={submitting || !pathInput.trim()}
-            className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-white transition-colors duration-150 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[13px] font-medium text-[var(--on-accent)] transition-colors duration-150 disabled:opacity-50"
             style={{ backgroundColor: 'var(--accent)' }}
           >
             <FolderPlus className="h-3.5 w-3.5" />
-            <span>Register</span>
+            <span>{t('ws.register')}</span>
           </button>
         </form>
 
@@ -112,11 +113,10 @@ export function WorkspacesView({
           <div className="py-12 text-center">
             <FolderKanban className="mx-auto h-7 w-7" style={{ color: 'var(--text-muted)' }} />
             <p className="mt-3 text-[15px] font-medium" style={{ color: 'var(--text-primary)' }}>
-              No workspaces registered yet
+              {t('ws.emptyTitle')}
             </p>
             <p className="mt-1 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              Add a repository root above to scan `.claude/skills`, `.cursor/skills`, or
-              `.github/skills`.
+              {t('ws.emptyHint')}
             </p>
           </div>
         ) : (
@@ -133,7 +133,7 @@ export function WorkspacesView({
                       {ws.name}
                     </span>
                     <span className="tabular-nums text-[13px]" style={{ color: 'var(--text-muted)' }}>
-                      {ws.active_skill_count} linked
+                      {t('palette.linked', { count: ws.active_skill_count })}
                     </span>
                     {!ws.exists && (
                       <span
@@ -143,7 +143,7 @@ export function WorkspacesView({
                           color: 'var(--status-err)',
                         }}
                       >
-                        Missing on disk
+                        {t('ws.missing')}
                       </span>
                     )}
                   </div>
@@ -167,12 +167,12 @@ export function WorkspacesView({
                       color: 'var(--text-primary)',
                     }}
                   >
-                    View skills
+                    {t('ws.view')}
                   </button>
                   <button
                     type="button"
                     onClick={() => onReveal(ws.path)}
-                    title="Reveal folder"
+                    title={t('ws.reveal')}
                     className="rounded-md border p-1.5 transition-colors duration-150"
                     style={{
                       borderColor: 'var(--border-subtle)',
@@ -184,7 +184,7 @@ export function WorkspacesView({
                   <button
                     type="button"
                     onClick={() => onRemoveWorkspace(ws.path)}
-                    title="Unregister workspace"
+                    title={t('ws.unregister')}
                     className="rounded-md border p-1.5 transition-colors duration-150"
                     style={{
                       borderColor: 'var(--border-subtle)',

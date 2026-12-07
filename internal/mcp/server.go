@@ -17,15 +17,15 @@ import (
 // ServerVersion is advertised during MCP initialization.
 const ServerVersion = "0.1.0"
 
-// New builds an MCP server backed by core.Manager with all SkillX tools registered.
+// New builds an MCP server backed by core.Manager with all SkillDeck tools registered.
 func New(mgr *core.Manager) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:        "skilldeck",
-		Title:       "SkillX / SkillDeck Agent Skill Manager",
+		Title:       "SkillDeck Agent Skill Manager",
 		Description: "Deterministic Agent Skill Manager for discovering, installing, projecting, validating, scaffolding, and repairing skills across AI coding agents.",
 		Version:     ServerVersion,
 	}, &mcp.ServerOptions{
-		Instructions: "Use these tools to manage agent skills via SkillX (~/.skilldeck). Never manually create symlinks or edit agent skill folders directly.",
+		Instructions: "Use these tools to manage agent skills via SkillDeck (~/.skilldeck). Never manually create symlinks or edit agent skill folders directly.",
 	})
 
 	registerListSkills(server, mgr)

@@ -1,6 +1,7 @@
 import { useRef, useEffect } from 'react'
 import {
   AlertTriangle,
+  ChevronRight,
   FolderGit2,
   FolderInput,
   GitBranch,
@@ -9,7 +10,9 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import type { AgentView, SkillView, SourceType } from '@/lib/types'
+import { AgentMark, BUILTIN_AGENT_ORDER, agentHue } from '@/lib/agents'
+import { useT, type Locale, type TFunction } from '@/lib/i18n'
+import type { AgentView, NavSection, ProjectionView, SkillView, SourceType } from '@/lib/types'
 
 interface SkillListPaneProps {
   title: string
@@ -26,42 +29,48 @@ interface SkillListPaneProps {
   onOpenInstall: () => void
   onOpenScaffold: () => void
   searchInputRef: React.RefObject<HTMLInputElement | null>
-}
-
-const SHORT_AGENT_LABEL: Record<string, string> = {
-  'claude-code': 'Claude',
-  cursor: 'Cursor',
-  codex: 'Codex',
-  'gemini-cli': 'Gemini',
-  opencode: 'OpenCode',
-  copilot: 'Copilot',
-}
-
-function shortAgentLabel(agent: AgentView): string {
-  return SHORT_AGENT_LABEL[agent.id] ?? agent.display_name.slice(0, 10)
+  /** Scattered → managed → linked → doctor counts; shown above the table in the All view. */
+  pipeline?: { scattered: number; managed: number; linked: number; doctor: number }
+  onNavigate: (next: NavSection) => void
 }
 
 function SourceIcon({ type }: { type: SourceType }) {
+  const { t } = useT()
   const props = { className: 'h-3.5 w-3.5 shrink-0', style: { color: 'var(--text-muted)' } }
   switch (type) {
     case 'git':
-      return <GitBranch {...props} aria-label="Git source" />
+      return <GitBranch {...props} aria-label={t('list.srcGit')} />
     case 'local-adopted':
-      return <FolderInput {...props} aria-label="Adopted into store" />
+      return <FolderInput {...props} aria-label={t('list.srcAdopted')} />
     case 'local-tracked':
-      return <FolderGit2 {...props} aria-label="Tracked in place" />
+      return <FolderGit2 {...props} aria-label={t('list.srcTracked')} />
     case 'scaffolded':
-      return <Sparkles {...props} aria-label="Scaffolded locally" />
+      return <Sparkles {...props} aria-label={t('list.srcCreated')} />
   }
 }
 
-const SOURCE_FILTERS: Array<{ value: SourceType | 'all'; label: string }> = [
-  { value: 'all', label: 'All' },
-  { value: 'git', label: 'Git' },
-  { value: 'local-adopted', label: 'Adopted' },
-  { value: 'local-tracked', label: 'Tracked' },
-  { value: 'scaffolded', label: 'Created' },
-]
+function relativeTime(iso: string, t: TFunction, locale: Locale): string {
+  const ts = Date.parse(iso)
+  if (Number.isNaN(ts)) return ''
+  const mins = Math.round((Date.now() - ts) / 60000)
+  if (mins < 1) return t('time.justNow')
+  if (mins < 60) return t('time.mins', { n: mins })
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return t('time.hours', { n: hours })
+  const days = Math.round(hours / 24)
+  if (days === 1) return t('time.yesterday')
+  if (days < 7) return t('time.days', { n: days })
+  if (days < 60) return t('time.weeks', { n: Math.round(days / 7) })
+  return new Date(ts).toLocaleDateString(locale)
+}
+
+function projectionHealth(p?: ProjectionView): 'ok' | 'warn' | 'error' | null {
+  if (!p) return null
+  if (p.status === 'ok') return 'ok'
+  return p.status === 'drift' ? 'warn' : 'error'
+}
+
+const SOURCE_FILTERS: SourceType[] = ['git', 'local-adopted', 'local-tracked', 'scaffolded']
 
 export function SkillListPane({
   title,
@@ -78,10 +87,13 @@ export function SkillListPane({
   onOpenInstall,
   onOpenScaffold,
   searchInputRef,
+  pipeline,
+  onNavigate,
 }: SkillListPaneProps) {
+  const { t, locale } = useT()
   const listRef = useRef<HTMLDivElement>(null)
 
-  // Keep selected row visible during keyboard j/k navigation.
+  // Keep the selected row visible during keyboard j/k navigation.
   useEffect(() => {
     if (!selectedSkillId || !listRef.current) return
     const activeEl = listRef.current.querySelector<HTMLElement>(
@@ -90,36 +102,60 @@ export function SkillListPane({
     activeEl?.scrollIntoView({ block: 'nearest' })
   }, [selectedSkillId])
 
-  // Prioritize installed agents (or first 6) for compact inline activation pills.
-  const pillAgents = agents.slice(0, 6)
+  // Band columns: built-in agents in fixed order, then custom agents.
+  const bandAgents = [...agents].sort((a, b) => {
+    const ia = BUILTIN_AGENT_ORDER.indexOf(a.id)
+    const ib = BUILTIN_AGENT_ORDER.indexOf(b.id)
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+  })
 
   return (
     <section
-      className="flex h-full w-[360px] shrink-0 flex-col border-r"
-      style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
-      aria-label="Skills list"
+      className="flex h-full min-w-0 flex-1 flex-col"
+      style={{ backgroundColor: 'var(--bg-canvas)' }}
+      aria-label={t('list.ariaList')}
     >
-      {/* Header + instant search */}
+      {/* Toolbar: shares the 52px titlebar line with the sidebar and inspector */}
       <div
-        className="wails-drag shrink-0 border-b px-3.5 pt-3.5 pb-2.5"
+        className="wails-drag flex h-[52px] shrink-0 items-center gap-3 border-b px-5"
         style={{ borderColor: 'var(--border-subtle)' }}
       >
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h1
-            className="truncate text-[16px] font-semibold tracking-[-0.02em]"
-            style={{ color: 'var(--text-primary)' }}
-          >
-            {title}
-          </h1>
-          <span
-            className="tabular-nums text-[13px] font-medium"
-            style={{ color: 'var(--text-muted)' }}
-          >
-            {skills.length}
-          </span>
+        <h1 className="truncate text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+          {title}
+        </h1>
+        <span className="tabular-nums text-[13px]" style={{ color: 'var(--text-muted)' }}>
+          {skills.length}
+        </span>
+
+        <div
+          className="wails-nodrag ml-3 hidden rounded-[7px] p-0.5 lg:inline-flex"
+          style={{ backgroundColor: 'var(--bg-subtle)' }}
+          role="tablist"
+          aria-label={t('list.filterBySource')}
+        >
+          {(['all', ...SOURCE_FILTERS] as const).map((value) => {
+            const active = sourceFilter === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onSourceFilterChange(value)}
+                className="h-6 rounded-[5px] px-2.5 text-[12px] font-medium transition-colors duration-150"
+                style={{
+                  backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
+                  color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  boxShadow: active ? '0 1px 2px rgba(22,25,28,0.10)' : 'none',
+                }}
+              >
+                {value === 'all' ? t('list.all') : t(`source.${value}`)}
+              </button>
+            )
+          })}
         </div>
 
-        <div className="wails-nodrag relative">
+        <div className="wails-nodrag relative ml-auto w-[240px] min-w-[140px]">
           <Search
             className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2"
             style={{ color: 'var(--text-muted)' }}
@@ -129,111 +165,147 @@ export function SkillListPane({
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Filter skills (/)"
-            className="w-full rounded-md border py-1.5 pr-7 pl-8 text-[13px] transition-colors duration-150 focus:outline-none"
+            placeholder={t('list.filterPlaceholder')}
+            aria-label={t('list.filterAria')}
+            className="h-7 w-full rounded-[7px] border pr-7 pl-8 text-[13px] transition-colors duration-150 focus:outline-none focus:border-[var(--accent)]"
             style={{
-              backgroundColor: 'var(--bg-subtle)',
-              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
               color: 'var(--text-primary)',
             }}
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              aria-label="Clear filter"
-              className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-0.5 transition-colors duration-150"
+              aria-label={t('list.clearFilter')}
+              className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded p-0.5"
               style={{ color: 'var(--text-muted)' }}
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <kbd
+              className="font-mono-code pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[11px]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              /
+            </kbd>
           )}
         </div>
-
-        {/* Connected segmented source filter */}
-        <div
-          className="wails-nodrag mt-2 inline-flex w-full rounded-md border p-0.5"
-          style={{
-            backgroundColor: 'var(--bg-subtle)',
-            borderColor: 'var(--border-subtle)',
-          }}
-          role="tablist"
-          aria-label="Filter by source"
+        <button
+          type="button"
+          onClick={onOpenInstall}
+          className="wails-nodrag inline-flex h-7 shrink-0 items-center gap-1.5 rounded-[7px] px-3 text-[12px] font-medium transition-colors duration-150 hover:opacity-90"
+          style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg-canvas)' }}
         >
-          {SOURCE_FILTERS.map((item) => {
-            const active = sourceFilter === item.value
-            return (
-              <button
-                key={item.value}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onSourceFilterChange(item.value)}
-                className="flex-1 rounded-[4px] py-1 text-[13px] font-medium transition-colors duration-150"
-                style={{
-                  backgroundColor: active ? 'var(--bg-surface)' : 'transparent',
-                  color: active ? 'var(--text-primary)' : 'var(--text-muted)',
-                  boxShadow: active ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-                }}
-              >
-                {item.label}
-              </button>
-            )
-          })}
-        </div>
+          <Plus className="h-3.5 w-3.5" />
+          {t('list.install')}
+        </button>
       </div>
 
-      {/* High-density rows */}
-      <div ref={listRef} className="flex-1 overflow-y-auto divide-y" style={{ borderColor: 'var(--border-subtle)' }}>
-        {skills.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <p className="text-[14px] font-medium" style={{ color: 'var(--text-primary)' }}>
-              {searchQuery ? 'No matching skills' : 'No skills in this view'}
-            </p>
-            <p className="mt-1 text-[13px]" style={{ color: 'var(--text-muted)' }}>
-              {searchQuery
-                ? 'Try another keyword or clear the source filter.'
-                : 'Paste a GitHub URL, drop a folder onto the window, or scaffold a new skill.'}
-            </p>
-            {!searchQuery && (
-              <div className="mt-4 flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onOpenInstall}
-                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-white transition-colors duration-150"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Install skill</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onOpenScaffold}
-                  className="rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors duration-150"
-                  style={{
-                    borderColor: 'var(--border-strong)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  Create new
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          skills.map((skill) => {
-            const selected = skill.id === selectedSkillId
-            const activeAgentMap = new Map(
-              skill.projections
-                .filter((p) => p.target_type === 'agent')
-                .map((p) => [p.target_id, p]),
-            )
+      {/* Pipeline: scattered → managed → linked, plus repairs */}
+      {pipeline && (
+        <nav
+          aria-label={t('list.pipeline')}
+          className="mx-5 mt-4 mb-2 flex shrink-0 items-stretch overflow-hidden rounded-[10px] border"
+          style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+        >
+          <PipelineStage
+            value={pipeline.scattered}
+            label={t('list.pipeScattered')}
+            hint={t('list.pipeScatteredHint')}
+            tone={pipeline.scattered > 0 ? 'warn' : undefined}
+            onClick={() => onNavigate({ kind: 'scattered' })}
+          />
+          <PipelineArrow />
+          <PipelineStage value={pipeline.managed} label={t('list.pipeManaged')} hint={t('list.pipeManagedHint')} />
+          <PipelineArrow />
+          <PipelineStage value={pipeline.linked} label={t('list.pipeLinked')} hint={t('list.pipeLinkedHint')} />
+          <div className="w-px" style={{ backgroundColor: 'var(--border-subtle)' }} />
+          <PipelineStage
+            value={pipeline.doctor}
+            label={pipeline.doctor > 0 ? t('list.pipeRepair') : t('list.pipeHealthy')}
+            hint={t('list.pipeDoctorHint')}
+            tone={pipeline.doctor > 0 ? 'error' : 'ok'}
+            onClick={() => onNavigate({ kind: 'doctor' })}
+          />
+        </nav>
+      )}
 
+      {skills.length === 0 ? (
+        <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+          <p className="text-[15px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+            {searchQuery ? t('list.noMatch') : t('list.emptyTitle')}
+          </p>
+          <p className="mt-1.5 max-w-[46ch] text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+            {searchQuery
+              ? t('list.noMatchHint')
+              : pipeline && pipeline.scattered > 0
+                ? t('list.emptyScattered', { count: pipeline.scattered })
+                : t('list.emptyHint')}
+          </p>
+          {!searchQuery && (
+            <div className="mt-4 flex items-center gap-2">
+              {pipeline && pipeline.scattered > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onNavigate({ kind: 'scattered' })}
+                  className="inline-flex h-8 items-center rounded-[7px] px-3.5 text-[13px] font-medium"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--on-accent)' }}
+                >
+                  {t('list.reviewScattered', { count: pipeline.scattered })}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenInstall}
+                className="inline-flex h-8 items-center rounded-[7px] border px-3.5 text-[13px] font-medium"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                {t('list.installSkill')}
+              </button>
+              <button
+                type="button"
+                onClick={onOpenScaffold}
+                className="inline-flex h-8 items-center rounded-[7px] border px-3.5 text-[13px] font-medium"
+                style={{ borderColor: 'var(--border-strong)', color: 'var(--text-primary)', backgroundColor: 'var(--bg-surface)' }}
+              >
+                {t('list.createNew')}
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-5 pb-4" role="grid" aria-label={t('list.ariaSkills')}>
+          <div
+            role="row"
+            className="sticky top-0 z-[1] grid grid-cols-[minmax(0,1fr)_84px_auto] items-center gap-4 border-b px-3 pt-2 pb-2 text-[11px] font-semibold xl:grid-cols-[minmax(0,1fr)_84px_auto_76px]"
+            style={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+          >
+            <span role="columnheader">{t('list.colSkill')}</span>
+            <span role="columnheader">{t('list.colSource')}</span>
+            <span role="columnheader" className="flex gap-[3px]">
+              {bandAgents.map((a) => (
+                <span key={a.id} className="flex w-[22px] justify-center" title={a.display_name}>
+                  <AgentMark id={a.id} displayName={a.display_name} size={18} />
+                </span>
+              ))}
+            </span>
+            <span role="columnheader" className="hidden text-right xl:block">{t('list.colUpdated')}</span>
+          </div>
+
+          {skills.map((skill) => {
+            const selected = skill.id === selectedSkillId
+            const projByAgent = new Map(
+              skill.projections.filter((p) => p.target_type === 'agent').map((p) => [p.target_id, p]),
+            )
             return (
               <div
                 key={skill.id}
                 data-skill-id={skill.id}
-                role="button"
+                role="row"
+                aria-selected={selected}
                 tabIndex={0}
                 onClick={() => onSelectSkill(skill.id)}
                 onKeyDown={(e) => {
@@ -242,80 +314,39 @@ export function SkillListPane({
                     onSelectSkill(skill.id)
                   }
                 }}
-                className="cursor-pointer px-3.5 py-2.5 transition-colors duration-150"
-                style={{
-                  backgroundColor: selected ? 'var(--bg-selected)' : 'transparent',
-                  borderColor: 'var(--border-subtle)',
-                }}
+                className={`grid h-11 cursor-default grid-cols-[minmax(0,1fr)_84px_auto] items-center gap-4 rounded-md px-3 transition-colors duration-100 xl:grid-cols-[minmax(0,1fr)_84px_auto_76px] ${
+                  selected ? '' : 'hover:bg-[var(--bg-hover)]'
+                }`}
+                style={{ backgroundColor: selected ? 'var(--bg-selected)' : 'transparent' }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <SourceIcon type={skill.source_type} />
-                    <span
-                      className="truncate text-[14px] font-medium"
-                      style={{ color: 'var(--text-primary)' }}
-                    >
-                      {skill.name || skill.id}
-                    </span>
-                  </div>
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <span className="max-w-[70%] shrink-0 truncate text-[13px] font-semibold" style={{ color: 'var(--text-primary)' }}>
+                    {skill.name || skill.id}
+                  </span>
                   {!skill.healthy && (
-                    <span
-                      className="shrink-0"
-                      title={`${skill.error_count} error(s), ${skill.warning_count} warning(s)`}
-                      style={{
-                        color:
-                          skill.error_count > 0 ? 'var(--status-err)' : 'var(--status-warn)',
-                      }}
-                    >
-                      <AlertTriangle className="h-3.5 w-3.5" />
-                    </span>
+                    <AlertTriangle
+                      className="h-3.5 w-3.5 shrink-0 self-center"
+                      aria-label={t('list.issueCounts', { errors: skill.error_count, warnings: skill.warning_count })}
+                      style={{ color: skill.error_count > 0 ? 'var(--status-err)' : 'var(--status-warn)' }}
+                    />
                   )}
+                  <span className="truncate text-[12px]" style={{ color: 'var(--text-muted)' }}>
+                    {skill.description}
+                  </span>
                 </div>
 
-                <p
-                  className="mt-0.5 line-clamp-1 text-[13px]"
-                  style={{ color: 'var(--text-secondary)' }}
-                >
-                  {skill.description || 'No description provided in SKILL.md'}
-                </p>
+                <span className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+                  <SourceIcon type={skill.source_type} />
+                  {t(`source.${skill.source_type}`)}
+                </span>
 
-                {/* Inline clickable Agent Activation Pills */}
-                <div className="mt-2 flex flex-wrap items-center gap-1">
-                  {pillAgents.map((agent) => {
-                    const proj = activeAgentMap.get(agent.id)
-                    const active = Boolean(proj)
+                {/* Signature: the projection band. One segment per agent, in that agent's hue. */}
+                <div className="flex gap-[3px]" role="gridcell" aria-label={t('list.linkedInto')}>
+                  {bandAgents.map((agent) => {
+                    const proj = projByAgent.get(agent.id)
+                    const health = projectionHealth(proj)
                     const busy = busyKeys.has(`${skill.id}:${agent.id}`)
-                    const unhealthy =
-                      proj && proj.status !== 'ok'
-                        ? proj.status === 'drift'
-                          ? 'warn'
-                          : 'error'
-                        : null
-
-                    const pillStyle = active
-                      ? unhealthy === 'error'
-                        ? {
-                            backgroundColor: 'var(--status-err-bg)',
-                            borderColor: 'var(--status-err)',
-                            color: 'var(--status-err)',
-                          }
-                        : unhealthy === 'warn'
-                          ? {
-                              backgroundColor: 'var(--status-warn-bg)',
-                              borderColor: 'var(--status-warn)',
-                              color: 'var(--status-warn)',
-                            }
-                          : {
-                              backgroundColor: 'var(--accent-soft)',
-                              borderColor: 'var(--accent-border)',
-                              color: 'var(--accent)',
-                            }
-                      : {
-                          backgroundColor: 'transparent',
-                          borderColor: 'var(--border-subtle)',
-                          color: 'var(--text-muted)',
-                        }
-
+                    const hue = agentHue(agent.id)
                     return (
                       <button
                         key={agent.id}
@@ -326,35 +357,89 @@ export function SkillListPane({
                           onToggleAgent(skill, agent)
                         }}
                         title={
-                          active
-                            ? `Disable on ${agent.display_name} (${proj?.mode}, ${proj?.status})`
-                            : `Enable on ${agent.display_name}`
+                          proj
+                            ? health !== 'ok'
+                              ? t('list.bandOnWarn', { agent: agent.display_name, mode: proj.mode, status: t(`status.${proj.status}`) })
+                              : t('list.bandOn', { agent: agent.display_name, mode: proj.mode })
+                            : t('list.bandOff', { agent: agent.display_name })
                         }
-                        className="inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[13px] leading-tight font-medium transition-colors duration-150 hover:opacity-90 disabled:opacity-50"
-                        style={pillStyle}
+                        aria-label={t(proj ? 'list.unlinkFrom' : 'list.linkInto', { agent: agent.display_name })}
+                        aria-pressed={Boolean(proj)}
+                        className="group flex h-6 w-[22px] items-center disabled:cursor-wait"
                       >
                         <span
-                          className="h-1.5 w-1.5 rounded-full"
+                          className={`block h-2 w-full rounded-[2px] transition-[background-color,opacity] duration-150 ${busy ? 'animate-pulse' : ''} ${proj ? '' : 'group-hover:opacity-100'}`}
                           style={{
-                            backgroundColor: active
-                              ? unhealthy === 'error'
-                                ? 'var(--status-err)'
-                                : unhealthy === 'warn'
-                                  ? 'var(--status-warn)'
-                                  : 'var(--accent)'
-                              : 'var(--border-strong)',
+                            backgroundColor: proj ? hue : 'var(--band-off)',
+                            backgroundImage:
+                              health === 'warn' || health === 'error'
+                                ? `repeating-linear-gradient(135deg, transparent 0 2px, ${health === 'error' ? 'var(--status-err)' : 'var(--bg-surface)'} 2px 4px)`
+                                : undefined,
+                            boxShadow: proj ? undefined : `inset 0 0 0 1px transparent`,
                           }}
                         />
-                        <span>{shortAgentLabel(agent)}</span>
                       </button>
                     )
                   })}
                 </div>
+
+                <span className="hidden text-right text-[12px] tabular-nums xl:block" style={{ color: 'var(--text-muted)' }}>
+                  {relativeTime(skill.updated_at, t, locale)}
+                </span>
               </div>
             )
-          })
-        )}
-      </div>
+          })}
+        </div>
+      )}
     </section>
+  )
+}
+
+function PipelineStage({
+  value,
+  label,
+  tone,
+  hint,
+  onClick,
+}: {
+  value: number
+  label: string
+  hint?: string
+  tone?: 'warn' | 'error' | 'ok'
+  onClick?: () => void
+}) {
+  const color =
+    tone === 'warn'
+      ? 'var(--status-warn)'
+      : tone === 'error'
+        ? 'var(--status-err)'
+        : tone === 'ok'
+          ? 'var(--status-ok)'
+          : 'var(--text-primary)'
+  const content = (
+    <>
+      <span className="tabular-nums text-[17px] leading-none font-semibold" style={{ color }}>
+        {value}
+      </span>
+      <span className="truncate text-[12px]" style={{ color: 'var(--text-secondary)' }}>
+        {label}
+      </span>
+    </>
+  )
+  const cls = 'flex min-w-0 flex-1 items-center gap-2.5 px-4 py-2.5 text-left'
+  return onClick ? (
+    <button type="button" onClick={onClick} title={hint} className={`${cls} transition-colors duration-150 hover:bg-[var(--bg-hover)]`}>
+      {content}
+    </button>
+  ) : (
+    <div className={cls} title={hint}>{content}</div>
+  )
+}
+
+function PipelineArrow() {
+  return (
+    <span className="flex items-center" aria-hidden="true" style={{ color: 'var(--border-strong)' }}>
+      <ChevronRight className="h-4 w-4" />
+    </span>
   )
 }

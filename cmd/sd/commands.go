@@ -209,9 +209,12 @@ func newAdoptCmd(app *appContext) *cobra.Command {
 				if app.jsonOut {
 					return app.writeJSON(res)
 				}
-				fmt.Fprintf(app.stdout, "Adopted %d skill(s), skipped %d.\n", len(res.Adopted), len(res.Skipped))
+				fmt.Fprintf(app.stdout, "Adopted %d skill(s), merged %d duplicate(s), skipped %d.\n", len(res.Adopted), len(res.Merged), len(res.Skipped))
 				for _, sv := range res.Adopted {
 					fmt.Fprintf(app.stdout, "  + %s <- %s\n", app.style("32;1", sv.ID), sv.OriginalPath)
+				}
+				for _, mr := range res.Merged {
+					fmt.Fprintf(app.stdout, "  = %s <- %s (copy in %s)\n", app.style("32;1", mr.Skill.ID), mr.Path, mr.BackupPath)
 				}
 				for _, sk := range res.Skipped {
 					fmt.Fprintf(app.stdout, "  ! skipped %s: %s\n", sk.Path, sk.Reason)
@@ -240,6 +243,32 @@ func newAdoptCmd(app *appContext) *cobra.Command {
 	cmd.Flags().StringVar(&customID, "id", "", "Override canonical skill ID")
 	cmd.Flags().BoolVar(&preferCopy, "copy", false, "Replace original location using copy mode")
 	cmd.Flags().BoolVar(&allowRename, "allow-rename", false, "Auto-suffix skill ID if a collision occurs")
+	return cmd
+}
+
+func newMergeCmd(app *appContext) *cobra.Command {
+	var force bool
+	cmd := &cobra.Command{
+		Use:   "merge <path>",
+		Short: "Replace a duplicate copy of a managed skill with a link (the copy is moved to backups)",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(_ *cobra.Command, args []string) error {
+			mgr, err := app.manager()
+			if err != nil {
+				return err
+			}
+			res, err := mgr.Merge(args[0], force)
+			if err != nil {
+				return err
+			}
+			if app.jsonOut {
+				return app.writeJSON(res)
+			}
+			fmt.Fprintf(app.stdout, "Merged %s into %s; copy moved to %s\n", res.Path, app.style("32;1", res.Skill.ID), res.BackupPath)
+			return nil
+		},
+	}
+	cmd.Flags().BoolVar(&force, "force", false, "Merge even if the copy differs from the library version")
 	return cmd
 }
 
@@ -678,7 +707,7 @@ func newWorkspaceCmd(app *appContext) *cobra.Command {
 func newMCPCmd(app *appContext) *cobra.Command {
 	return &cobra.Command{
 		Use:   "mcp",
-		Short: "Start the SkillX MCP server over stdio",
+		Short: "Start the SkillDeck MCP server over stdio",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			mgr, err := app.manager()
 			if err != nil {
@@ -696,11 +725,11 @@ func newUICmd(app *appContext) *cobra.Command {
 	var addr string
 	cmd := &cobra.Command{
 		Use:   "ui",
-		Short: "Launch the SkillX Desktop GUI (or local web server mode)",
+		Short: "Launch the SkillDeck Desktop GUI (or local web server mode)",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			binPath := findDesktopBinary()
 			if binPath == "" {
-				return errors.New("SkillX desktop binary (`skillx-desktop`) not found in PATH or beside `sd`; build it with `go build -o bin/skillx-desktop ./cmd/desktop`")
+				return errors.New("SkillDeck desktop binary (`skilldeck-desktop`) not found in PATH or beside `sd`; build it with `go build -o bin/skilldeck-desktop ./cmd/desktop`")
 			}
 			var launchArgs []string
 			if webMode {
@@ -728,7 +757,7 @@ func newVersionCmd(app *appContext) *cobra.Command {
 			if app.jsonOut {
 				return app.writeJSON(map[string]any{"version": Version})
 			}
-			fmt.Fprintf(app.stdout, "sd (SkillX / SkillDeck) %s\n", Version)
+			fmt.Fprintf(app.stdout, "sd (SkillDeck) %s\n", Version)
 			return nil
 		},
 	}
@@ -764,7 +793,7 @@ func renderSkillTable(app *appContext, skills []core.SkillView) {
 }
 
 func findDesktopBinary() string {
-	candidates := []string{"skillx-desktop", "skilldeck-desktop", "SkillX"}
+	candidates := []string{"skilldeck-desktop", "skillx-desktop", "SkillDeck"}
 	if exe, err := os.Executable(); err == nil {
 		dir := filepath.Dir(exe)
 		for _, name := range candidates {

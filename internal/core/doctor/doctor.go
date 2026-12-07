@@ -27,16 +27,16 @@ const (
 type IssueKind string
 
 const (
-	KindMissingStoreDir   IssueKind = "missing_store_dir"
-	KindBrokenLink        IssueKind = "broken_link"
-	KindMissingLink       IssueKind = "missing_link"
-	KindWrongTarget       IssueKind = "wrong_target"
-	KindLinkConflict      IssueKind = "link_conflict"
-	KindCopyDrift         IssueKind = "copy_drift"
-	KindStoreHashDrift    IssueKind = "store_hash_drift"
-	KindNameCollision     IssueKind = "name_collision"
+	KindMissingStoreDir    IssueKind = "missing_store_dir"
+	KindBrokenLink         IssueKind = "broken_link"
+	KindMissingLink        IssueKind = "missing_link"
+	KindWrongTarget        IssueKind = "wrong_target"
+	KindLinkConflict       IssueKind = "link_conflict"
+	KindCopyDrift          IssueKind = "copy_drift"
+	KindStoreHashDrift     IssueKind = "store_hash_drift"
+	KindNameCollision      IssueKind = "name_collision"
 	KindInvalidFrontmatter IssueKind = "invalid_frontmatter"
-	KindUnmanagedSkill    IssueKind = "unmanaged_skill"
+	KindUnmanagedSkill     IssueKind = "unmanaged_skill"
 )
 
 // Issue represents a single diagnostic finding discovered by Doctor.
@@ -257,7 +257,7 @@ func Check(st *store.Store, reg *adapters.Registry) (*Report, error) {
 	// 6. Surface scattered unmanaged skills & name collisions with managed skills.
 	if scanRes, scanErr := discovery.Scan(st, reg, manifest); scanErr == nil {
 		for _, u := range scanRes.Unmanaged {
-			if u.HasConflict {
+			if u.HasConflict && u.Duplicate {
 				report.Issues = append(report.Issues, Issue{
 					ID:          fmt.Sprintf("name-collision:%s", u.Path),
 					Kind:        KindNameCollision,
@@ -265,8 +265,20 @@ func Check(st *store.Store, reg *adapters.Registry) (*Report, error) {
 					SkillID:     u.ConflictWithSkill,
 					TargetPath:  u.Path,
 					AgentID:     u.AgentID,
-					Message:     fmt.Sprintf("unmanaged skill at %s shares name %q with managed skill %q", u.Path, u.SuggestedID, u.ConflictWithSkill),
-					Remediation: "adopt with a custom ID (`sd adopt <path>`) or remove duplicate",
+					Message:     fmt.Sprintf("duplicate copy of managed skill %q at %s (identical contents)", u.ConflictWithSkill, u.Path),
+					Remediation: "run `sd doctor --fix` to replace the copy with a link (the copy is moved to backups)",
+					AutoFixable: true,
+				})
+			} else if u.HasConflict {
+				report.Issues = append(report.Issues, Issue{
+					ID:          fmt.Sprintf("name-collision:%s", u.Path),
+					Kind:        KindNameCollision,
+					Severity:    SeverityWarning,
+					SkillID:     u.ConflictWithSkill,
+					TargetPath:  u.Path,
+					AgentID:     u.AgentID,
+					Message:     fmt.Sprintf("copy of managed skill %q at %s differs from the library version", u.ConflictWithSkill, u.Path),
+					Remediation: fmt.Sprintf("keep the library version with `sd merge --force %s` (the copy is moved to backups), or adopt it under a new ID", u.Path),
 					AutoFixable: false,
 				})
 			} else {
@@ -289,7 +301,8 @@ func Check(st *store.Store, reg *adapters.Registry) (*Report, error) {
 }
 
 // Fix repairs all safe auto-fixable issues (or only the specified issueID when non-empty).
-// Guardrail: never deletes unmanaged real directories or overwrites foreign links.
+// Guardrail: never deletes unmanaged real directories or overwrites foreign links; identical
+// duplicate copies are moved to <home>/backups before being replaced with a link.
 func Fix(st *store.Store, reg *adapters.Registry, issueID string) (*Report, error) {
 	initial, err := Check(st, reg)
 	if err != nil {
@@ -309,7 +322,7 @@ func Fix(st *store.Store, reg *adapters.Registry, issueID string) (*Report, erro
 		if issueID != "" && iss.ID != issueID {
 			continue
 		}
-		if !iss.AutoFixable {
+		if !iss.AutoFixable || iss.Kind == KindNameCollision {
 			continue
 		}
 
@@ -384,6 +397,20 @@ func Fix(st *store.Store, reg *adapters.Registry, issueID string) (*Report, erro
 		if err := st.Save(manifest); err != nil {
 			return nil, fmt.Errorf("persist manifest after doctor fix: %w", err)
 		}
+	}
+
+	// Duplicate merges write the manifest themselves, so they run after the batch save above.
+	for i := range initial.Issues {
+		iss := &initial.Issues[i]
+		if iss.Kind != KindNameCollision || !iss.AutoFixable || (issueID != "" && iss.ID != issueID) {
+			continue
+		}
+		if _, mErr := discovery.Merge(st, reg, iss.TargetPath, discovery.MergeOptions{}); mErr != nil {
+			iss.FixError = mErr.Error()
+			continue
+		}
+		iss.Fixed = true
+		fixedCount++
 	}
 
 	initial.FixedCount = fixedCount

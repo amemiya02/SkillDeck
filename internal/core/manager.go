@@ -548,9 +548,9 @@ func (m *Manager) LinkSkill(req LinkRequest) (*ProjectionView, error) {
 
 // UnlinkRequest specifies which projection to remove.
 type UnlinkRequest struct {
-	SkillID string
-	Target  string // Agent ID or workspace path (or empty if TargetPath is given).
-	AgentID string // Optional agent ID for workspace targets.
+	SkillID    string
+	Target     string // Agent ID or workspace path (or empty if TargetPath is given).
+	AgentID    string // Optional agent ID for workspace targets.
 	TargetPath string
 }
 
@@ -816,9 +816,32 @@ func (m *Manager) Adopt(path string, opts discovery.AdoptOptions) (*SkillView, e
 	return &sv, nil
 }
 
+// MergeResult reports a duplicate copy replaced by a link to its managed skill.
+type MergeResult struct {
+	Skill      SkillView `json:"skill"`
+	Path       string    `json:"path"`
+	BackupPath string    `json:"backup_path"`
+}
+
+// Merge replaces an unmanaged duplicate of a managed skill with a link to it, moving the copy to
+// <home>/backups. Copies whose contents differ are refused unless force is set.
+func (m *Manager) Merge(path string, force bool) (*MergeResult, error) {
+	manifest, err := m.store.Load()
+	if err != nil {
+		return nil, err
+	}
+	reg := m.registryFromManifest(manifest)
+	res, err := discovery.Merge(m.store, reg, path, discovery.MergeOptions{Force: force})
+	if err != nil {
+		return nil, err
+	}
+	return &MergeResult{Skill: m.buildSkillView(res.Skill), Path: path, BackupPath: res.BackupPath}, nil
+}
+
 // AdoptAllResult aggregates outcomes from batch adoption.
 type AdoptAllResult struct {
 	Adopted []SkillView   `json:"adopted"`
+	Merged  []MergeResult `json:"merged"`
 	Skipped []AdoptSkip   `json:"skipped"`
 }
 
@@ -828,7 +851,8 @@ type AdoptSkip struct {
 	Reason string `json:"reason"`
 }
 
-// AdoptAll scans and adopts all eligible unmanaged skills without overwriting conflicts.
+// AdoptAll scans and adopts all eligible unmanaged skills without overwriting conflicts;
+// identical duplicates of managed skills are merged (replaced with links) instead.
 func (m *Manager) AdoptAll(opts discovery.AdoptOptions) (*AdoptAllResult, error) {
 	scanRes, err := m.Scan()
 	if err != nil {
@@ -836,9 +860,19 @@ func (m *Manager) AdoptAll(opts discovery.AdoptOptions) (*AdoptAllResult, error)
 	}
 	res := &AdoptAllResult{
 		Adopted: make([]SkillView, 0),
+		Merged:  make([]MergeResult, 0),
 		Skipped: make([]AdoptSkip, 0),
 	}
 	for _, u := range scanRes.Unmanaged {
+		if u.Duplicate {
+			mr, err := m.Merge(u.Path, false)
+			if err != nil {
+				res.Skipped = append(res.Skipped, AdoptSkip{Path: u.Path, Reason: err.Error()})
+				continue
+			}
+			res.Merged = append(res.Merged, *mr)
+			continue
+		}
 		if u.IsLink {
 			res.Skipped = append(res.Skipped, AdoptSkip{
 				Path:   u.Path,

@@ -28,3 +28,10 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Local tool state
+.omc/
+.serena/
+.impeccable/hook.cache.json
+.impeccable/mocks/
+.impeccable/review/

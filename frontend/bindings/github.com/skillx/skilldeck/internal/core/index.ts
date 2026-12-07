@@ -10,6 +10,7 @@ export {
     FileNode,
     LinkRequest,
     ListFilter,
+    MergeResult,
     ProjectionView,
     ScaffoldRequest,
     SettingsView,

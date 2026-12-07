@@ -48,18 +48,21 @@ const (
 
 // DiscoveredSkill describes a skill directory found outside manifest management.
 type DiscoveredSkill struct {
-	Path              string                   `json:"path"`
-	Name              string                   `json:"name"`
-	Description       string                   `json:"description,omitempty"`
-	SuggestedID       string                   `json:"suggested_id"`
-	Scope             Scope                    `json:"scope"`
-	AgentID           string                   `json:"agent_id,omitempty"`
-	WorkspacePath     string                   `json:"workspace_path,omitempty"`
-	IsLink            bool                     `json:"is_link"`
-	LinkTarget        string                   `json:"link_target,omitempty"`
-	HasConflict       bool                     `json:"has_conflict"`
-	ConflictWithSkill string                   `json:"conflict_with_skill,omitempty"`
-	Issues            []parser.ValidationIssue `json:"issues"`
+	Path              string `json:"path"`
+	Name              string `json:"name"`
+	Description       string `json:"description,omitempty"`
+	SuggestedID       string `json:"suggested_id"`
+	Scope             Scope  `json:"scope"`
+	AgentID           string `json:"agent_id,omitempty"`
+	WorkspacePath     string `json:"workspace_path,omitempty"`
+	IsLink            bool   `json:"is_link"`
+	LinkTarget        string `json:"link_target,omitempty"`
+	HasConflict       bool   `json:"has_conflict"`
+	ConflictWithSkill string `json:"conflict_with_skill,omitempty"`
+	// Duplicate is true when the directory is byte-identical to the managed skill it conflicts with,
+	// so Merge can replace it with a link without losing anything.
+	Duplicate bool                     `json:"duplicate"`
+	Issues    []parser.ValidationIssue `json:"issues"`
 }
 
 // ScanResult aggregates discovered unmanaged skills alongside scanned root metadata.
@@ -70,8 +73,8 @@ type ScanResult struct {
 
 // AdoptOptions controls behavior when adopting an unmanaged skill into the canonical store.
 type AdoptOptions struct {
-	SkillID    string
-	PreferCopy bool
+	SkillID     string
+	PreferCopy  bool
 	AllowRename bool // If true, auto-suffixes ID on collision instead of returning ConflictError.
 }
 
@@ -142,9 +145,15 @@ func Scan(st *store.Store, reg *adapters.Registry, manifest *store.Manifest) (*S
 
 		hasConflict := false
 		conflictWith := ""
+		duplicate := false
 		if existing, idx := manifest.FindSkill(suggested); idx != -1 {
 			hasConflict = true
 			conflictWith = existing.ID
+			if !isLink {
+				a, errA := linker.HashDir(cleanDir)
+				b, errB := linker.HashDir(st.ResolveSkillDir(*existing))
+				duplicate = errA == nil && errB == nil && a == b
+			}
 		}
 
 		unmanaged = append(unmanaged, DiscoveredSkill{
@@ -159,6 +168,7 @@ func Scan(st *store.Store, reg *adapters.Registry, manifest *store.Manifest) (*S
 			LinkTarget:        linkTarget,
 			HasConflict:       hasConflict,
 			ConflictWithSkill: conflictWith,
+			Duplicate:         duplicate,
 			Issues:            parsed.Issues,
 		})
 	}
