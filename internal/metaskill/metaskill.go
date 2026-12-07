@@ -51,16 +51,10 @@ func Install(mgr *core.Manager, targets []string, force bool) (*InstallResult, e
 		return nil, fmt.Errorf("create meta-skill dir %s: %w", canonicalDir, err)
 	}
 	skillPath := filepath.Join(canonicalDir, parser.SkillFileName)
-	if _, statErr := os.Stat(skillPath); statErr == nil && !force && idx != -1 {
-		// Still ensure latest embedded content when force is true, or keep existing if present.
-	} else {
+	_, statErr := os.Stat(skillPath)
+	if force || idx == -1 || statErr != nil {
 		if err := os.WriteFile(skillPath, skillMDBytes, 0o644); err != nil {
 			return nil, fmt.Errorf("write meta-skill %s: %w", skillPath, err)
-		}
-	}
-	if force {
-		if err := os.WriteFile(skillPath, skillMDBytes, 0o644); err != nil {
-			return nil, fmt.Errorf("overwrite meta-skill %s: %w", skillPath, err)
 		}
 	}
 

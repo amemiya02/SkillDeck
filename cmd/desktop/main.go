@@ -8,6 +8,8 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"runtime"
+	"sync"
 	"syscall"
 	"time"
 
@@ -17,7 +19,8 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// appIcon is rendered from appicon.svg (qlmanage -t -s 1024 appicon.svg); it drives the Dock icon.
+// appIcon is rendered from appicon.svg with transparent background
+// (rsvg-convert -w 1024 -h 1024 appicon.svg -o appicon.png); it drives the Dock icon.
 //
 //go:embed appicon.png
 var appIcon []byte
@@ -83,6 +86,22 @@ func main() {
 		},
 	})
 	svc.setApp(app)
+
+	// On macOS, Wails applies Options.Icon before ApplicationDidFinishLaunching switches an
+	// unbundled binary to ActivationPolicyRegular, leaving the Dock with a generic "exec" icon.
+	// Re-apply the embedded PNG after launch and on first activation so bare binaries get the icon too.
+	if runtime.GOOS == "darwin" && len(appIcon) > 0 {
+		var applyIconOnce sync.Once
+		reapplyIcon := func() {
+			app.SetIcon(appIcon)
+		}
+		app.Event.OnApplicationEvent(events.Mac.ApplicationDidFinishLaunching, func(_ *application.ApplicationEvent) {
+			time.AfterFunc(150*time.Millisecond, reapplyIcon)
+		})
+		app.Event.OnApplicationEvent(events.Mac.ApplicationDidBecomeActive, func(_ *application.ApplicationEvent) {
+			applyIconOnce.Do(reapplyIcon)
+		})
+	}
 
 	emitChange := func(reason string) {
 		app.Event.Emit("skilldeck:changed", map[string]any{

@@ -28,6 +28,7 @@ import (
 const (
 	maxExtractBytes = 100 << 20 // 100 MiB safety cap
 	maxExtractFiles = 5000
+	maxScanEntries  = 250000 // header cap when filtering a monorepo tarball to a subpath
 )
 
 // SourceKind classifies the parsed input location.
@@ -294,7 +295,7 @@ func (f *Fetcher) Inspect(ctx context.Context, raw string, manifest *store.Manif
 				preview.Cleanup()
 				return nil, fmt.Errorf("reset temp dir for git fallback: %w", err)
 			}
-			if gitErr := f.cloneWithGit(ctx, spec.CloneURL, spec.Ref, tmpDir); gitErr != nil {
+			if gitErr := f.cloneWithGitSubpath(ctx, spec.CloneURL, spec.Ref, spec.Subpath, tmpDir); gitErr != nil {
 				preview.Cleanup()
 				return nil, fmt.Errorf("fetch GitHub repository %s/%s failed (http: %v; git fallback: %v)", spec.Owner, spec.Repo, err, gitErr)
 			}
@@ -311,7 +312,7 @@ func (f *Fetcher) Inspect(ctx context.Context, raw string, manifest *store.Manif
 			return nil, fmt.Errorf("create temp git dir: %w", err)
 		}
 		preview.tempDir = tmpDir
-		if err := f.cloneWithGit(ctx, spec.CloneURL, spec.Ref, tmpDir); err != nil {
+		if err := f.cloneWithGitSubpath(ctx, spec.CloneURL, spec.Ref, spec.Subpath, tmpDir); err != nil {
 			preview.Cleanup()
 			return nil, err
 		}
@@ -358,9 +359,9 @@ func InstallFromPreview(st *store.Store, preview *FetchPreview, selectedIDs []st
 		}
 		if _, ok := wantSet[c.ID]; ok {
 			chosen = append(chosen, c)
-		} else if _, ok := wantSet[c.Name]; ok {
-			chosen = append(chosen, c)
 		} else if _, ok := wantSet[c.RelPath]; ok {
+			chosen = append(chosen, c)
+		} else if _, ok := wantSet[c.Name]; ok && c.ID == parser.Slugify(c.Name) {
 			chosen = append(chosen, c)
 		}
 	}
@@ -484,7 +485,7 @@ func (f *Fetcher) fetchGitHubTarball(ctx context.Context, spec SourceSpec, dstDi
 			continue
 		}
 
-		extractErr := extractTarGzSafe(resp.Body, dstDir)
+		extractErr := extractTarGzSubpath(resp.Body, dstDir, spec.Subpath)
 		_ = resp.Body.Close()
 		if extractErr != nil {
 			return "", fmt.Errorf("extract tarball %s: %w", tarURL, extractErr)
@@ -499,6 +500,60 @@ func (f *Fetcher) fetchGitHubTarball(ctx context.Context, spec SourceSpec, dstDi
 		lastErr = errors.New("failed to download GitHub tarball")
 	}
 	return "", lastErr
+}
+
+func (f *Fetcher) cloneWithGitSubpath(ctx context.Context, cloneURL, ref, subpath, dstDir string) error {
+	cleanSub := strings.Trim(filepath.ToSlash(strings.TrimSpace(subpath)), "/")
+	if cleanSub != "" {
+		if err := f.cloneSparseWithGit(ctx, cloneURL, ref, cleanSub, dstDir); err == nil {
+			return nil
+		}
+		_ = os.RemoveAll(dstDir)
+		if err := os.MkdirAll(dstDir, 0o755); err != nil {
+			return err
+		}
+	}
+	return f.cloneWithGit(ctx, cloneURL, ref, dstDir)
+}
+
+func (f *Fetcher) cloneSparseWithGit(ctx context.Context, cloneURL, ref, subpath, dstDir string) error {
+	ctx, cancel := context.WithTimeout(ctx, f.timeout)
+	defer cancel()
+
+	runGit := func(dir string, args ...string) error {
+		cmd := exec.CommandContext(ctx, f.gitBinary, args...)
+		if dir != "" {
+			cmd.Dir = dir
+		}
+		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		var stdout, stderr bytes.Buffer
+		cmd.Stdout = &stdout
+		cmd.Stderr = &stderr
+		if err := cmd.Run(); err != nil {
+			msg := strings.TrimSpace(stderr.String())
+			if msg == "" {
+				msg = strings.TrimSpace(stdout.String())
+			}
+			if msg != "" {
+				return fmt.Errorf("git %s failed: %s (%w)", args[0], msg, err)
+			}
+			return fmt.Errorf("git %s failed: %w", args[0], err)
+		}
+		return nil
+	}
+
+	cloneArgs := []string{"clone", "--depth", "1", "--single-branch", "--filter=blob:none", "--no-checkout"}
+	if ref != "" {
+		cloneArgs = append(cloneArgs, "--branch", ref)
+	}
+	cloneArgs = append(cloneArgs, cloneURL, dstDir)
+	if err := runGit("", cloneArgs...); err != nil {
+		return err
+	}
+	if err := runGit(dstDir, "sparse-checkout", "set", "--cone", subpath); err != nil {
+		return err
+	}
+	return runGit(dstDir, "checkout")
 }
 
 func (f *Fetcher) cloneWithGit(ctx context.Context, cloneURL, ref, dstDir string) error {
@@ -532,6 +587,10 @@ func (f *Fetcher) cloneWithGit(ctx context.Context, cloneURL, ref, dstDir string
 }
 
 func extractTarGzSafe(r io.Reader, dstDir string) error {
+	return extractTarGzSubpath(r, dstDir, "")
+}
+
+func extractTarGzSubpath(r io.Reader, dstDir, subpath string) error {
 	gzr, err := gzip.NewReader(r)
 	if err != nil {
 		return fmt.Errorf("gzip reader: %w", err)
@@ -544,7 +603,9 @@ func extractTarGzSafe(r io.Reader, dstDir string) error {
 		return err
 	}
 
+	cleanSub := strings.Trim(filepath.ToSlash(strings.TrimSpace(subpath)), "/")
 	var totalBytes int64
+	scannedCount := 0
 	fileCount := 0
 
 	for {
@@ -556,9 +617,9 @@ func extractTarGzSafe(r io.Reader, dstDir string) error {
 			return fmt.Errorf("read tar entry: %w", err)
 		}
 
-		fileCount++
-		if fileCount > maxExtractFiles {
-			return fmt.Errorf("archive exceeds max file limit (%d)", maxExtractFiles)
+		scannedCount++
+		if scannedCount > maxScanEntries {
+			return fmt.Errorf("archive exceeds max scan entry limit (%d)", maxScanEntries)
 		}
 
 		// Guardrail: reject absolute paths and any `..` traversal BEFORE cleaning/stripping top-level dir.
@@ -585,6 +646,15 @@ func extractTarGzSafe(r io.Reader, dstDir string) error {
 		}
 		if strings.HasPrefix(rel, "/") || strings.Contains(rel, "..") {
 			return fmt.Errorf("unsafe archive entry path %q", hdr.Name)
+		}
+
+		if cleanSub != "" && rel != cleanSub && !strings.HasPrefix(rel, cleanSub+"/") {
+			continue
+		}
+
+		fileCount++
+		if fileCount > maxExtractFiles {
+			return fmt.Errorf("archive exceeds max file limit (%d)", maxExtractFiles)
 		}
 
 		target := filepath.Join(absDst, filepath.FromSlash(rel))

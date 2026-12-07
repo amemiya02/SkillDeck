@@ -80,6 +80,21 @@ func TestParseContent(t *testing.T) {
 			wantErr:  false,
 			wantCode: "non_kebab_name",
 		},
+		{
+			name:     "allowed-tools as YAML sequence and inline metadata object",
+			dirName:  "discord",
+			content:  "---\nname: discord\ndescription: \"Discord messaging workflows.\"\nmetadata: { \"openclaw\": { \"emoji\": \"🎮\" } }\nallowed-tools: [\"message\", \"read\"]\n---\n\n# Discord\nBody.\n",
+			wantName: "discord",
+			wantDesc: "Discord messaging workflows.",
+			wantErr:  false,
+		},
+		{
+			name:     "multi-byte CJK description counted by runes not bytes",
+			dirName:  "cjk-skill",
+			content:  "---\nname: cjk-skill\ndescription: " + strings.Repeat("中文描述", 100) + "\n---\n\n# Body\n",
+			wantName: "cjk-skill",
+			wantErr:  false,
+		},
 	}
 
 	for _, tt := range tests {
@@ -88,6 +103,17 @@ func TestParseContent(t *testing.T) {
 			got := ParseContent([]byte(tt.content), "/tmp/"+tt.dirName+"/SKILL.md", tt.dirName)
 			if got.HasErrors() != tt.wantErr {
 				t.Fatalf("HasErrors() = %v, want %v (issues: %+v)", got.HasErrors(), tt.wantErr, got.Issues)
+			}
+			if tt.name == "allowed-tools as YAML sequence and inline metadata object" {
+				if got.Frontmatter.AllowedTools != "message read" {
+					t.Errorf("AllowedTools = %q, want %q", got.Frontmatter.AllowedTools, "message read")
+				}
+				if len(got.Issues) != 0 {
+					t.Errorf("unexpected issues: %+v", got.Issues)
+				}
+			}
+			if tt.name == "multi-byte CJK description counted by runes not bytes" && len(got.Issues) != 0 {
+				t.Errorf("expected zero issues for 400-rune CJK description (1200 UTF-8 bytes), got: %+v", got.Issues)
 			}
 			if tt.wantName != "" && got.Frontmatter.Name != tt.wantName {
 				t.Errorf("Name = %q, want %q", got.Frontmatter.Name, tt.wantName)

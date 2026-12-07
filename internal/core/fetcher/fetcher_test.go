@@ -249,3 +249,61 @@ func TestGitCLICloneLocalRepo(t *testing.T) {
 		t.Fatalf("cloned repo missing SKILL.md: %v", err)
 	}
 }
+
+func TestSelectiveInstallDoesNotMatchDuplicateSuffixes(t *testing.T) {
+	t.Parallel()
+
+	archive := buildTarGz(t, map[string]string{
+		"demo-main/docs/ja/skills/dup-skill/SKILL.md": "---\nname: dup-skill\ndescription: Japanese copy\n---\n# JA\n",
+		"demo-main/skills/dup-skill/SKILL.md":         "---\nname: dup-skill\ndescription: English copy\n---\n# EN\n",
+	})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/acme/demo/tar.gz/main" {
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(archive)
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
+	}))
+	defer srv.Close()
+
+	f := New(Options{HTTPClient: srv.Client(), CodeloadBaseURL: srv.URL})
+	st, err := store.New(filepath.Join(t.TempDir(), "skilldeck"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	preview, err := f.Inspect(context.Background(), "https://github.com/acme/demo/tree/main", nil)
+	if err != nil {
+		t.Fatalf("Inspect failed: %v", err)
+	}
+	defer preview.Cleanup()
+
+	installed, err := InstallFromPreview(st, preview, []string{"dup-skill"}, false)
+	if err != nil {
+		t.Fatalf("InstallFromPreview failed: %v", err)
+	}
+	if len(installed) != 1 || installed[0].ID != "dup-skill" {
+		t.Fatalf("expected exactly 1 installed skill without -2 duplicate, got: %+v", installed)
+	}
+}
+
+func TestExtractTarGzSubpathFiltersUnrelatedFiles(t *testing.T) {
+	t.Parallel()
+
+	files := map[string]string{
+		"mono-main/skills/my-skill/SKILL.md": "---\nname: my-skill\ndescription: Inside subpath\n---\n# Body\n",
+		"mono-main/unrelated/big.txt":        "ignored",
+	}
+	archive := buildTarGz(t, files)
+	dst := t.TempDir()
+	if err := extractTarGzSubpath(bytes.NewReader(archive), dst, "skills"); err != nil {
+		t.Fatalf("extractTarGzSubpath failed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "skills", "my-skill", "SKILL.md")); err != nil {
+		t.Fatalf("expected subpath file to be extracted: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, "unrelated", "big.txt")); !os.IsNotExist(err) {
+		t.Fatalf("expected unrelated file outside subpath to be skipped")
+	}
+}

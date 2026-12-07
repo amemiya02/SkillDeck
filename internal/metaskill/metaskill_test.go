@@ -12,8 +12,8 @@ import (
 func TestEmbeddedMetaSkillValidAndInstallable(t *testing.T) {
 	t.Parallel()
 	parsed := parser.ParseContent([]byte(Content()), "SKILL.md", SkillID)
-	if parsed.HasErrors() {
-		t.Fatalf("embedded SKILL.md has validation errors: %+v", parsed.Issues)
+	if parsed.HasErrors() || len(parsed.Issues) > 0 {
+		t.Fatalf("embedded SKILL.md has validation issues: %+v", parsed.Issues)
 	}
 	if parsed.Frontmatter.Name != SkillID {
 		t.Fatalf("embedded SKILL.md name = %q, want %q", parsed.Frontmatter.Name, SkillID)

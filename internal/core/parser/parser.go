@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
 )
@@ -43,6 +44,93 @@ type Frontmatter struct {
 	Tags          []string       `yaml:"tags,omitempty" json:"tags,omitempty"`
 	Metadata      map[string]any `yaml:"metadata,omitempty" json:"metadata,omitempty"`
 	RawFields     map[string]any `yaml:"-" json:"raw_fields,omitempty"`
+}
+
+type flexibleString string
+
+func (s *flexibleString) UnmarshalYAML(value *yaml.Node) error {
+	switch value.Kind {
+	case yaml.ScalarNode:
+		var raw string
+		if err := value.Decode(&raw); err != nil {
+			return err
+		}
+		*s = flexibleString(strings.TrimSpace(raw))
+		return nil
+	case yaml.SequenceNode:
+		var items []string
+		if err := value.Decode(&items); err != nil {
+			return err
+		}
+		cleaned := make([]string, 0, len(items))
+		for _, item := range items {
+			if trimmed := strings.TrimSpace(item); trimmed != "" {
+				cleaned = append(cleaned, trimmed)
+			}
+		}
+		*s = flexibleString(strings.Join(cleaned, " "))
+		return nil
+	default:
+		return fmt.Errorf("cannot unmarshal %v into string or string list", value.Tag)
+	}
+}
+
+type flexibleTags []string
+
+func (t *flexibleTags) UnmarshalYAML(value *yaml.Node) error {
+	switch value.Kind {
+	case yaml.SequenceNode:
+		var items []string
+		if err := value.Decode(&items); err != nil {
+			return err
+		}
+		*t = flexibleTags(items)
+		return nil
+	case yaml.ScalarNode:
+		var raw string
+		if err := value.Decode(&raw); err != nil {
+			return err
+		}
+		var out []string
+		for _, part := range strings.Split(raw, ",") {
+			if trimmed := strings.TrimSpace(part); trimmed != "" {
+				out = append(out, trimmed)
+			}
+		}
+		*t = flexibleTags(out)
+		return nil
+	default:
+		return fmt.Errorf("cannot unmarshal %v into tags", value.Tag)
+	}
+}
+
+// UnmarshalYAML accepts both scalar strings and string arrays for allowed-tools,
+// compatibility, and tags so real-world AgentSkills frontmatter parses cleanly.
+func (f *Frontmatter) UnmarshalYAML(value *yaml.Node) error {
+	var aux struct {
+		Name          string         `yaml:"name"`
+		Description   string         `yaml:"description"`
+		License       string         `yaml:"license"`
+		Compatibility flexibleString `yaml:"compatibility"`
+		AllowedTools  flexibleString `yaml:"allowed-tools"`
+		Version       string         `yaml:"version"`
+		Author        string         `yaml:"author"`
+		Tags          flexibleTags   `yaml:"tags"`
+		Metadata      map[string]any `yaml:"metadata"`
+	}
+	if err := value.Decode(&aux); err != nil {
+		return err
+	}
+	f.Name = aux.Name
+	f.Description = aux.Description
+	f.License = aux.License
+	f.Compatibility = string(aux.Compatibility)
+	f.AllowedTools = string(aux.AllowedTools)
+	f.Version = aux.Version
+	f.Author = aux.Author
+	f.Tags = []string(aux.Tags)
+	f.Metadata = aux.Metadata
+	return nil
 }
 
 // ParsedSkill holds the parsed frontmatter, markdown body, and validation findings.
@@ -220,12 +308,12 @@ func validateFrontmatter(p *ParsedSkill) {
 			Message:  "frontmatter field 'name' is required",
 		})
 	} else {
-		if len(fm.Name) > 64 {
+		if nameLen := utf8.RuneCountInString(fm.Name); nameLen > 64 {
 			p.Issues = append(p.Issues, ValidationIssue{
 				Severity: SeverityError,
 				Code:     "name_too_long",
 				Field:    "name",
-				Message:  fmt.Sprintf("skill name %q exceeds 64 characters (%d)", fm.Name, len(fm.Name)),
+				Message:  fmt.Sprintf("skill name %q exceeds 64 characters (%d)", fm.Name, nameLen),
 			})
 		}
 		if strings.ContainsAny(fm.Name, `/\`) || strings.Contains(fm.Name, "..") {
@@ -262,12 +350,12 @@ func validateFrontmatter(p *ParsedSkill) {
 			Field:    "description",
 			Message:  "frontmatter field 'description' is required",
 		})
-	} else if len(fm.Description) > 1024 {
+	} else if descLen := utf8.RuneCountInString(fm.Description); descLen > 1024 {
 		p.Issues = append(p.Issues, ValidationIssue{
 			Severity: SeverityWarning,
 			Code:     "description_too_long",
 			Field:    "description",
-			Message:  fmt.Sprintf("description is %d characters (recommended <= 1024)", len(fm.Description)),
+			Message:  fmt.Sprintf("description is %d characters (recommended <= 1024)", descLen),
 		})
 	}
 
