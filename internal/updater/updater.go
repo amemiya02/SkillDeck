@@ -30,7 +30,7 @@ import (
 )
 
 // Repo is the GitHub repository releases are published to.
-const Repo = "amemiya02/SkillX"
+const Repo = "amemiya02/SkillDeck"
 
 // BinaryName is the desktop executable inside a release archive (".exe" added on Windows).
 const BinaryName = "skilldeck-desktop"

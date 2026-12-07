@@ -46,7 +46,7 @@ Frontend dev: run `skilldeck-desktop --web` on :47321, then `pnpm dev` in `front
 
 **Duplicates.** `discovery.Scan` marks an unmanaged dir `Duplicate` when it is byte-identical (`linker.HashDir`) to the managed skill whose ID it collides with. `discovery.Merge` moves such a dir to `~/.skilldeck/backups/<UTC stamp>/<agent>/` and links the managed skill in its place. Doctor marks identical duplicates auto-fixable; differing copies need `Force` (`sd merge --force`, "Use library version" in the UI). `AdoptAll` merges identical duplicates instead of skipping them.
 
-**Updates.** `internal/updater` reads `releases/latest` of `amemiya02/SkillX`, picks `skilldeck-desktop_<ver>_<os>_<arch>.tar.gz|zip`, verifies the sibling `.sha256` file, swaps the executable and relaunches it. `.github/workflows/release.yml` (run on a `v*` tag) produces exactly those assets. Builds with a `-dev` version never self-update. The desktop version comes from `-X main.Version`.
+**Updates.** `internal/updater` reads `releases/latest` of `amemiya02/SkillDeck`, picks `skilldeck-desktop_<ver>_<os>_<arch>.tar.gz|zip`, verifies the sibling `.sha256` file, swaps the executable and relaunches it. `.github/workflows/release.yml` (run on a `v*` tag) produces exactly those assets. Builds with a `-dev` version never self-update. The desktop version comes from `-X main.Version`.
 
 **i18n.** The frontend uses `frontend/src/lib/i18n.tsx` (en + zh-CN, with no dependency). Add every new UI string to both dictionaries; TypeScript fails the build if a zh-CN key is missing.
 

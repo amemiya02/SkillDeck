@@ -8,9 +8,9 @@
 Find the skills scattered across Claude Code, Cursor, Codex, Gemini CLI, OpenCode and GitHub Copilot,<br />
 keep one canonical copy of each, and link it into every agent that needs it.
 
-[![CI](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml/badge.svg)](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/amemiya02/SkillX?include_prereleases&sort=semver&label=release)](https://github.com/amemiya02/SkillX/releases)
-[![Go](https://img.shields.io/github/go-mod/go-version/amemiya02/SkillX?logo=go&logoColor=white)](go.mod)
+[![CI](https://github.com/amemiya02/SkillDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/amemiya02/SkillDeck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/amemiya02/SkillDeck?include_prereleases&sort=semver&label=release)](https://github.com/amemiya02/SkillDeck/releases)
+[![Go](https://img.shields.io/github/go-mod/go-version/amemiya02/SkillDeck?logo=go&logoColor=white)](go.mod)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-4f5fd6)](#install)
 [![MCP](https://img.shields.io/badge/MCP-server%20included-23885a)](#use-it-from-your-agents-mcp)
 
@@ -56,7 +56,7 @@ SkillDeck fixes that with one rule: **each skill lives once, in `~/.skilldeck/st
 
 ### Download
 
-Prebuilt binaries for macOS (Apple silicon and Intel), Windows and Linux are attached to each [GitHub Release](https://github.com/amemiya02/SkillX/releases):
+Prebuilt binaries for macOS (Apple silicon and Intel), Windows and Linux are attached to each [GitHub Release](https://github.com/amemiya02/SkillDeck/releases):
 
 - `skilldeck-desktop_<version>_<os>_<arch>`: the desktop app, which keeps itself up to date.
 - `skilldeck_<version>_<os>_<arch>`: the `sd` CLI and MCP server, a single static binary.
@@ -66,7 +66,7 @@ Prebuilt binaries for macOS (Apple silicon and Intel), Windows and Linux are att
 Requires Go 1.26+, Node 22+ and pnpm 10+.
 
 ```bash
-git clone https://github.com/amemiya02/SkillX.git && cd SkillX
+git clone https://github.com/amemiya02/SkillDeck.git && cd SkillDeck
 
 CGO_ENABLED=0 go build -o bin/sd ./cmd/sd          # CLI + MCP server (no CGO)
 (cd frontend && pnpm install && pnpm build)         # the desktop app embeds frontend/dist

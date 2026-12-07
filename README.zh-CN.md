@@ -8,9 +8,9 @@
 找出散落在 Claude Code、Cursor、Codex、Gemini CLI、OpenCode 和 GitHub Copilot 里的技能，<br />
 每个技能只保留一份，再链接给需要它的每个 Agent。
 
-[![CI](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml/badge.svg)](https://github.com/amemiya02/SkillX/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/amemiya02/SkillX?include_prereleases&sort=semver&label=release)](https://github.com/amemiya02/SkillX/releases)
-[![Go](https://img.shields.io/github/go-mod/go-version/amemiya02/SkillX?logo=go&logoColor=white)](go.mod)
+[![CI](https://github.com/amemiya02/SkillDeck/actions/workflows/ci.yml/badge.svg)](https://github.com/amemiya02/SkillDeck/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/amemiya02/SkillDeck?include_prereleases&sort=semver&label=release)](https://github.com/amemiya02/SkillDeck/releases)
+[![Go](https://img.shields.io/github/go-mod/go-version/amemiya02/SkillDeck?logo=go&logoColor=white)](go.mod)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-4f5fd6)](#安装)
 [![MCP](https://img.shields.io/badge/MCP-server%20included-23885a)](#在-agent-里使用mcp)
 
@@ -56,7 +56,7 @@ SkillDeck 只守一条规则：**每个技能只在 `~/.skilldeck/store/` 存一
 
 ### 直接下载
 
-每个 [GitHub Release](https://github.com/amemiya02/SkillX/releases) 都附带 macOS（Apple 芯片和 Intel）、Windows、Linux 的预编译版本：
+每个 [GitHub Release](https://github.com/amemiya02/SkillDeck/releases) 都附带 macOS（Apple 芯片和 Intel）、Windows、Linux 的预编译版本：
 
 - `skilldeck-desktop_<版本>_<系统>_<架构>`：桌面应用，可以自动更新。
 - `skilldeck_<版本>_<系统>_<架构>`：`sd` 命令行和 MCP 服务，单个静态二进制文件。
@@ -66,7 +66,7 @@ SkillDeck 只守一条规则：**每个技能只在 `~/.skilldeck/store/` 存一
 需要 Go 1.26+、Node 22+ 和 pnpm 10+。
 
 ```bash
-git clone https://github.com/amemiya02/SkillX.git && cd SkillX
+git clone https://github.com/amemiya02/SkillDeck.git && cd SkillDeck
 
 CGO_ENABLED=0 go build -o bin/sd ./cmd/sd          # 命令行 + MCP 服务（不依赖 CGO）
 (cd frontend && pnpm install && pnpm build)         # 桌面应用会内嵌 frontend/dist
