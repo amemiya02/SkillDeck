@@ -113,7 +113,8 @@ func TestReplaceExecutable(t *testing.T) {
 	if string(got) != "new" {
 		t.Fatalf("got %q", got)
 	}
-	if fi, _ := os.Stat(exe); fi.Mode().Perm()&0o100 == 0 {
+	// Windows has no Unix execute bit.
+	if fi, _ := os.Stat(exe); runtime.GOOS != "windows" && fi.Mode().Perm()&0o100 == 0 {
 		t.Fatal("not executable")
 	}
 }
