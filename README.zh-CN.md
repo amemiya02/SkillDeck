@@ -76,7 +76,7 @@ go build -o bin/skilldeck-desktop ./cmd/desktop
 ./bin/skilldeck-desktop --web                       # 或浏览器模式：http://127.0.0.1:47321
 ```
 
-在 Linux 上构建桌面应用，还需要安装 `libgtk-3-dev` 和 `libwebkit2gtk-4.1-dev`。
+在 Linux 上构建桌面应用，还需要安装 `libgtk-4-dev`、`libwebkitgtk-6.0-dev` 和 `libsoup-3.0-dev`。
 
 ## 快速上手
 

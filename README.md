@@ -76,7 +76,7 @@ go build -o bin/skilldeck-desktop ./cmd/desktop
 ./bin/skilldeck-desktop --web                       # or browser mode at http://127.0.0.1:47321
 ```
 
-On Linux the desktop build also needs `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`.
+On Linux the desktop build also needs `libgtk-4-dev`, `libwebkitgtk-6.0-dev` and `libsoup-3.0-dev`.
 
 ## Quick start
 

@@ -59,7 +59,7 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Linux webview dependencies
         if: matrix.goos == 'linux'
-        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+        run: sudo apt-get update && sudo apt-get install -y libgtk-4-dev libwebkitgtk-6.0-dev libsoup-3.0-dev
       - name: Build frontend
         run: pnpm install --frozen-lockfile && pnpm build
         working-directory: frontend
