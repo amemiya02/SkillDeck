@@ -58,7 +58,8 @@ SkillDeck fixes that with one rule: **each skill lives once, in `~/.skilldeck/st
 
 Prebuilt binaries for macOS (Apple silicon and Intel), Windows and Linux are attached to each [GitHub Release](https://github.com/amemiya02/SkillDeck/releases):
 
-- `skilldeck-desktop_<version>_<os>_<arch>`: the desktop app, which keeps itself up to date.
+- `SkillDeck_<version>_macOS_<arm64|x64>.dmg`: open it and drag SkillDeck to Applications. The app is not notarized yet, so on first launch go to System Settings → Privacy & Security and click **Open Anyway**.
+- `skilldeck-desktop_<version>_<os>_<arch>`: the desktop app as a bare binary (Windows, Linux, macOS). It keeps itself up to date.
 - `skilldeck_<version>_<os>_<arch>`: the `sd` CLI and MCP server, a single static binary.
 
 ### Build from source

@@ -58,7 +58,8 @@ SkillDeck 只守一条规则：**每个技能只在 `~/.skilldeck/store/` 存一
 
 每个 [GitHub Release](https://github.com/amemiya02/SkillDeck/releases) 都附带 macOS（Apple 芯片和 Intel）、Windows、Linux 的预编译版本：
 
-- `skilldeck-desktop_<版本>_<系统>_<架构>`：桌面应用，可以自动更新。
+- `SkillDeck_<版本>_macOS_<arm64|x64>.dmg`：打开后把 SkillDeck 拖进「应用程序」。应用暂未公证，第一次打开时请到「系统设置 → 隐私与安全性」点**仍要打开**。
+- `skilldeck-desktop_<版本>_<系统>_<架构>`：桌面应用的单个可执行文件（Windows、Linux、macOS），可以自动更新。
 - `skilldeck_<版本>_<系统>_<架构>`：`sd` 命令行和 MCP 服务，单个静态二进制文件。
 
 ### 从源码构建
