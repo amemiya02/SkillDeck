@@ -44,8 +44,10 @@
   --agent-custom: #6b757e;
   --band-off: #e1e6eb;
 
-  --logo-ground: #16191c;
-  --logo-core: #f4f6f8;
+  /* Brand mark tokens (Forward Fan: canonical copy -> projected blades) */
+  --logo-card-1: #16191c;
+  --logo-card-2: #1a72b3;
+  --logo-card-3: #4a8fc4;
 
   --shadow-overlay: 0 18px 44px -12px rgba(22, 25, 28, 0.22), 0 0 0 1px rgba(22, 25, 28, 0.07);
 
@@ -100,8 +102,9 @@
   --agent-custom: #9099a3;
   --band-off: #2a3036;
 
-  --logo-ground: #2a3036;
-  --logo-core: #eef1f4;
+  --logo-card-1: #eef1f4;
+  --logo-card-2: #54a6e6;
+  --logo-card-3: #2d70a6;
 
   --shadow-overlay: 0 22px 54px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
 

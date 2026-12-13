@@ -1,0 +1,49 @@
+{
+  "brand": "SkillDeck",
+  "tagline": "One library for every AI agent skill.",
+  "brief": "SkillDeck keeps one canonical copy of every AI coding agent skill in ~/.skilldeck/store/ and safely projects it into Claude Code, Cursor, Codex, Gemini CLI, OpenCode, and GitHub Copilot via symlinks or junctions — shared across CLI (sd), MCP server, and a native macOS-grade desktop workbench.",
+  "adjectives": [
+    "precise",
+    "canonical",
+    "architectural",
+    "native",
+    "trustworthy"
+  ],
+  "criteria": "Success: works cleanly in 1-colour black and reversed white without colour dependence; razor-sharp at 16 px favicon and 22 px sidebar; sits natively beside Finder, Xcode, and Raycast; zero vendor-specific bias or flashcard clip-art.",
+  "industry": "software",
+  "nav": [
+    "Library",
+    "CLI & MCP",
+    "Docs",
+    "Releases"
+  ],
+  "brand_color": "#1A72B3",
+  "tile_color": "#16191C",
+  "final": true,
+  "greyscale": false,
+  "designer": "SkillDeck Identity Redesign (Phase 7 Final Kit)",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Forward Fan (Final Kit)",
+      "symbol": "masters/skilldeck-symbol-color.svg",
+      "symbol_on_tile": "masters/skilldeck-symbol-on-dark.svg",
+      "lockup": "masters/skilldeck-logo-horizontal-color.svg",
+      "lockup_on_dark": "masters/skilldeck-logo-horizontal-on-dark.svg",
+      "tile_color": "#16191C",
+      "idea": "One canonical 45°-chamfered skill card fans cleanly forward at 0° / 15° / 30° across uniform negative-space channels — evolving SkillDeck's deck equity into a precision developer instrument.",
+      "rationale": [
+        "Direct evolution of SkillDeck's fanned-deck silhouette, stripped of drop shadows, fake text bars, and vendor-specific colours",
+        "45° upper-right chamfer evokes a precision SD/punch-card module (echoing the sd CLI) and repeats subtly on the custom outlined i-tittle of Inter Medium",
+        "Three flat progressive tones (Graphite Ink → Deck Steel → Horizon Steel on light; Silver White → Sky Steel → Deep Steel on dark) preserve value separation in greyscale and match SkillDeck's UI accent ramp",
+        "Dedicated 16–24 px small-size cut (22u channels) and irradiation-thinned reversed white cut keep every size crisp"
+      ]
+    }
+  ],
+  "recommendation": "Forward Fan — approved Evolution direction delivered with full masters, small-size and reversed cuts, custom outlined Inter Medium wordmark, macOS app icon, web icons, and brand guidelines.",
+  "next_steps": [
+    "Run trademark & reverse-image clearance check before public brand registration",
+    "Verify physical print colours against Pantone Solid Coated swatches if ordering stickers/merch",
+    "Cut next release tag so build/darwin/package.sh packages the updated macOS .icns into the DMG"
+  ]
+}

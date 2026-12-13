@@ -38,7 +38,7 @@ Supporting jobs: install from a GitHub URL or local folder (including drag-and-d
 
 ## Brand Commitments
 
-- Name: SkillDeck (CLI binary `sd`; earlier working name SkillDeck). The mark is a fanned deck of cards in agent hues.
+- Name: SkillDeck (CLI binary `sd`; earlier working name SkillDeck). The mark (Forward Fan) is a 45°-chamfered canonical skill card fanning forward at 0° / 15° / 30° across crisp negative-space channels in Graphite Ink and Deck Steel Blue.
 - Must feel like a native macOS tool that sits naturally next to Finder, Xcode, and Raycast, not like a web page in a window.
 - Serious developer tool: no toy or gamified look, no playful illustration.
 

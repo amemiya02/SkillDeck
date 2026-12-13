@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-labelledby="title">
+  <title id="title">SkillDeck app icon</title>
+  <!-- macOS HIG grid: 824px rounded square centred on 1024px transparent canvas (rx=185).
+       Forward Fan mark: canonical copy (#EEF1F4) projecting cleanly outward (#54A6E6, #2D70A6). -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#16191C"/>
+  <g id="symbol">
+    <path fill="#EEF1F4" d="M 283.38 310 A 17.6 17.6 0 0 1 300.98 292.4 L 406.58 292.4 L 463.78 349.6 L 463.78 706 A 17.6 17.6 0 0 1 446.18 723.6 L 300.98 723.6 A 17.6 17.6 0 0 1 283.38 706 Z"/>
+    <path fill="#54A6E6" d="M 503.38 336.47 L 612.47 365.68 A 17.6 17.6 0 0 1 624.93 387.24 L 544.08 688.99 A 17.6 17.6 0 0 1 522.52 701.45 L 503.38 696.32 Z"/>
+    <path fill="#2D70A6" d="M 663.38 396.7 L 740.03 440.94 A 17.6 17.6 0 0 1 746.48 464.99 L 626.8 672.27 A 15.84 15.84 0 0 1 605.15 678.08 L 590.3 669.5 Z"/>
+  </g>
+</svg>
