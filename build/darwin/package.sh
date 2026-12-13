@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Wrap a built skilldeck-desktop binary into SkillDeck.app and a drag-to-Applications DMG.
-# Usage: build/darwin/package.sh <version> <binary> <out.dmg>
+# Wrap a built skilldeck-desktop binary into SkillDeck.app, an optional .app.tar.gz update archive,
+# and a drag-to-Applications DMG.
+# Usage: build/darwin/package.sh <version> <binary> <out.dmg> [out.app.tar.gz]
 # Called by .github/workflows/release.yml; runs on any Mac (sips, iconutil, hdiutil, codesign).
 set -euo pipefail
 
-VERSION="$1"; BIN="$2"; DMG="$3"
+VERSION="$1"; BIN="$2"; DMG="$3"; APP_TAR="${4:-}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 APP="$WORK/stage/SkillDeck.app"
@@ -42,6 +43,11 @@ EOF
 # ponytail: ad-hoc signature only. Users approve the first launch in System Settings; add a
 # Developer ID + notarization step here once there is an Apple developer account.
 codesign --force --deep --sign - "$APP"
+
+if [ -n "$APP_TAR" ]; then
+  rm -f "$APP_TAR"
+  COPYFILE_DISABLE=1 tar --no-xattrs -C "$WORK/stage" -czf "$APP_TAR" "SkillDeck.app"
+fi
 
 ln -s /Applications "$WORK/stage/Applications"
 rm -f "$DMG"

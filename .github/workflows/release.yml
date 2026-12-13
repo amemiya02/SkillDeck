@@ -2,7 +2,9 @@ name: Release
 
 # Push a tag like v0.2.0. GoReleaser drafts the release with the `sd` CLI archives, each desktop
 # job uploads skilldeck-desktop_<version>_<os>_<arch>.{tar.gz,zip} plus a .sha256 file (the contract
-# internal/updater expects; macOS jobs also upload SkillDeck_<version>_macOS_<arch>.dmg), and the last job publishes the release so in-app updates can see it.
+# internal/updater expects for bare binaries; macOS jobs also upload SkillDeck_<version>_darwin_<arch>.app.tar.gz
+# + .sha256 for full .app bundle in-app updates and SkillDeck_<version>_macOS_<arch>.dmg), and the last job
+# publishes the release so in-app updates can see it.
 
 on:
   push:
@@ -89,8 +91,10 @@ jobs:
           if [ "$GOOS" = darwin ]; then
             ARCH=$([ "$GOARCH" = arm64 ] && echo arm64 || echo x64)
             DMG="SkillDeck_${VERSION}_macOS_${ARCH}.dmg"
-            build/darwin/package.sh "$VERSION" "out/$BIN" "$DMG"
-            gh release upload "$TAG" "$DMG" --clobber
+            APP_TAR="SkillDeck_${VERSION}_${GOOS}_${GOARCH}.app.tar.gz"
+            build/darwin/package.sh "$VERSION" "out/$BIN" "$DMG" "$APP_TAR"
+            shasum -a 256 "$APP_TAR" > "$APP_TAR.sha256"
+            gh release upload "$TAG" "$DMG" "$APP_TAR" "$APP_TAR.sha256" --clobber
           fi
 
   publish:
