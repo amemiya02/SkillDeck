@@ -65,11 +65,12 @@ type Updater struct {
 	APIBase string // default https://api.github.com
 	Client  *http.Client
 
-	// Internal test hooks; zero values use the host OS, running executable, and LaunchServices.
+	// Internal test hooks; zero values use the host OS, running executable, and OS shell refresh.
 	goos          string
 	goarch        string
 	exePath       func() (string, error)
 	refreshBundle func(string)
+	refreshExe    func(string)
 }
 
 // New returns an Updater for the running version.
@@ -206,7 +207,15 @@ func (u *Updater) Install(ctx context.Context, info *Info) error {
 	if err != nil {
 		return err
 	}
-	return replaceExecutable(exe, bin)
+	if err := replaceExecutable(exe, bin); err != nil {
+		return err
+	}
+	if u.refreshExe != nil {
+		u.refreshExe(exe)
+	} else if u.exePath == nil {
+		refreshWindowsShellIcon(exe)
+	}
+	return nil
 }
 
 // Restart launches the (updated) executable or macOS .app bundle with the current arguments; the

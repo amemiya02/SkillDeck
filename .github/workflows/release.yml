@@ -75,7 +75,13 @@ jobs:
           VERSION="${TAG#v}"
           LDFLAGS="-s -w -X main.Version=${VERSION}"
           BIN=skilldeck-desktop
-          if [ "$GOOS" = windows ]; then BIN=skilldeck-desktop.exe; LDFLAGS="$LDFLAGS -H windowsgui"; fi
+          if [ "$GOOS" = windows ]; then
+            BIN=skilldeck-desktop.exe
+            LDFLAGS="$LDFLAGS -H windowsgui"
+            SYSO="cmd/desktop/rsrc_windows_${GOARCH}.syso"
+            trap 'rm -f "$SYSO"' EXIT
+            build/windows/gen-syso.sh "$VERSION" "$GOARCH" "$SYSO"
+          fi
           mkdir -p out
           go build -trimpath -ldflags "$LDFLAGS" -o "out/$BIN" ./cmd/desktop
           NAME="skilldeck-desktop_${VERSION}_${GOOS}_${GOARCH}"

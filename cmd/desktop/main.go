@@ -20,10 +20,17 @@ import (
 )
 
 // appIcon is rendered from appicon.svg with transparent background
-// (rsvg-convert -w 1024 -h 1024 appicon.svg -o appicon.png); it drives the Dock icon.
+// (rsvg-convert -w 1024 -h 1024 appicon.svg -o appicon.png); it drives the macOS Dock icon.
 //
 //go:embed appicon.png
 var appIcon []byte
+
+// appIconICO is the multi-resolution Windows icon (16, 24, 32, 48, 64, 128, 256 px)
+// embedded in Windows PE resources by build/windows/gen-syso.sh and used as the runtime
+// icon on Windows (including bare builds without a .syso).
+//
+//go:embed appicon.ico
+var appIconICO []byte
 
 // Version is set via -ldflags "-X main.Version=..." by the release workflow; the updater compares against it.
 var Version = "0.1.0-dev"
@@ -69,7 +76,7 @@ func main() {
 	app := application.New(application.Options{
 		Name:        "SkillDeck",
 		Description: "Cross-platform Agent Skill Manager (SkillDeck)",
-		Icon:        appIcon,
+		Icon:        platformAppIcon(),
 		Services: []application.Service{
 			application.NewService(svc),
 		},
@@ -135,6 +142,8 @@ func main() {
 		},
 		URL: "/",
 	})
+
+	applyWindowsWindowIcon(win)
 
 	win.OnWindowEvent(events.Common.WindowFilesDropped, func(ev *application.WindowEvent) {
 		files := ev.Context().DroppedFiles()

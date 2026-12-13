@@ -54,4 +54,4 @@ Frontend dev: run `skilldeck-desktop --web` on :47321, then `pnpm dev` in `front
 
 `internal/metaskill` embeds `SKILL.md` (the `skill-manager` meta-skill that `sd init` installs into detected agents). If you change CLI or MCP behavior, update that file to match.
 
-Release: a `v*` tag runs `.github/workflows/release.yml`. GoReleaser builds `sd` with `-X main.Version`, a per-platform job builds and uploads the desktop app plus its checksums, and the last job publishes the draft release. CI (`ci.yml`) runs the Go tests on all three OSes, the frontend build, and the desktop tests on macOS.
+Release: a `v*` tag runs `.github/workflows/release.yml`. GoReleaser builds `sd` with `-X main.Version`, a per-platform job builds and uploads the desktop app plus its checksums (Windows runs `build/windows/gen-syso.sh` to embed `cmd/desktop/appicon.ico`, the DPI manifest, and version metadata as a `.syso` resource; macOS runs `build/darwin/package.sh` for `.app.tar.gz` and `.dmg`), and the last job publishes the draft release. CI (`ci.yml`) runs the Go tests on all three OSes, the frontend build, and the desktop tests on macOS.
